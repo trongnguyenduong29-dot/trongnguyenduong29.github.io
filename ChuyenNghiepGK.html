@@ -1,0 +1,2054 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebGIS Xã Mỹ Cát | Cổng Thông tin Địa chính Thông minh – K46B QNU</title>
+    <link rel="icon" type="image/jpeg" href="logo-qnu.jpg">
+
+    <!-- Google Fonts: Be Vietnam Pro -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Leaflet.js -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Chart.js (Biểu đồ thống kê trực tiếp) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+    <!-- Dữ liệu Offline -->
+    <script src="mycat.js" onerror="window.MYCAT_DATA = null;"></script>
+
+    <style>
+        :root {
+            --navy: #0a192f;
+            --primary: #0ea5e9;
+            --secondary: #8b5cf6;
+            --emerald: #10b981;
+            --emerald-dark: #059669;
+            --emerald-soft: #ecfdf5;
+            --pink: #ec4899;
+            --amber: #f59e0b;
+            --danger: #ef4444;
+            --bg: #f0f4f8;
+            --surface: #ffffff;
+            --text: #0f172a;
+            --muted: #64748b;
+            --border: #e2e8f0;
+            --radius: 18px;
+            --shadow: 0 12px 35px -10px rgba(10, 25, 47, 0.14);
+        }
+
+        [data-theme="dark"] {
+            --bg: #070d19;
+            --surface: #111c32;
+            --text: #f1f5f9;
+            --muted: #94a3b8;
+            --border: #1e293b;
+            --emerald-soft: rgba(16, 185, 129, 0.16);
+            --shadow: 0 14px 40px -10px rgba(0, 0, 0, 0.55);
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Be Vietnam Pro', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.65;
+            overflow-x: hidden;
+            font-size: 14.5px;
+            transition: background 0.35s ease, color 0.35s ease;
+        }
+
+        @keyframes gradientFlow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        @keyframes floatSoft {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+            70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+        }
+
+        /* ================= TOP NAVBAR ================= */
+        .navbar {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            background: rgba(10, 25, 47, 0.92);
+            backdrop-filter: blur(18px);
+            border-bottom: 1px solid rgba(56, 189, 248, 0.25);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.22);
+        }
+        .nav-inner {
+            max-width: 1380px;
+            margin: 0 auto;
+            padding: 0 24px;
+            height: 72px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+        .brand { display: flex; align-items: center; gap: 13px; text-decoration: none; color: #fff; }
+        .brand img {
+            width: 46px; height: 46px; border-radius: 50%; object-fit: contain; background: #fff; padding: 3px;
+            border: 2px solid transparent;
+            background-image: linear-gradient(#fff, #fff), linear-gradient(135deg, #0ea5e9, #10b981, #8b5cf6);
+            background-origin: border-box; background-clip: content-box, border-box;
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.45);
+        }
+        .brand-text { display: flex; flex-direction: column; line-height: 1.25; }
+        .brand-text strong {
+            font-size: 16.5px; font-weight: 800;
+            background: linear-gradient(90deg, #38bdf8, #34d399, #c084fc);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .brand-text span { font-size: 11.5px; color: #cbd5e1; font-weight: 500; }
+
+        .nav-menu { list-style: none; display: flex; align-items: center; gap: 6px; }
+        .nav-item { position: relative; }
+        .nav-link {
+            display: flex; align-items: center; gap: 7px; color: #e2e8f0; text-decoration: none;
+            font-size: 13.5px; font-weight: 600; padding: 9px 14px; border-radius: 10px;
+            transition: all 0.2s ease; white-space: nowrap;
+        }
+        .nav-link:hover { background: rgba(56, 189, 248, 0.16); color: #38bdf8; }
+
+        .theme-btn {
+            background: linear-gradient(135deg, #0ea5e9, #8b5cf6); color: #fff; border: none;
+            width: 38px; height: 38px; border-radius: 50%; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; font-size: 15px;
+            transition: transform 0.25s; box-shadow: 0 4px 14px rgba(139, 92, 246, 0.4);
+        }
+        .theme-btn:hover { transform: rotate(25deg) scale(1.08); }
+
+        .dropdown-menu {
+            position: absolute; top: calc(100% + 6px); left: 0; min-width: 245px;
+            background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 8px;
+            box-shadow: var(--shadow); list-style: none; opacity: 0; visibility: hidden;
+            transform: translateY(8px); transition: all 0.2s ease; z-index: 1100;
+        }
+        .nav-item:hover .dropdown-menu,
+        .nav-item:focus-within .dropdown-menu { opacity: 1; visibility: visible; transform: translateY(0); }
+        .dropdown-menu a {
+            display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+            border-radius: 9px; color: var(--text); text-decoration: none; font-size: 13px; font-weight: 500;
+        }
+        .dropdown-menu a i { color: var(--primary); width: 16px; text-align: center; }
+        .dropdown-menu a:hover { background: var(--emerald-soft); color: var(--emerald-dark); }
+
+        /* ================= HERO BANNER ================= */
+        .hero {
+            background: linear-gradient(125deg, #060f26 0%, #0f2952 40%, #064e3b 75%, #4c1d95 100%);
+            background-size: 250% 250%; animation: gradientFlow 14s ease infinite;
+            color: #fff; padding: 48px 24px 78px; position: relative; overflow: hidden;
+        }
+        .hero-orb { position: absolute; border-radius: 50%; filter: blur(70px); opacity: 0.35; pointer-events: none; }
+        .orb-1 { width: 320px; height: 320px; background: #0ea5e9; top: -60px; left: -60px; }
+        .orb-2 { width: 360px; height: 360px; background: #ec4899; bottom: -80px; right: 12%; }
+        .orb-3 { width: 280px; height: 280px; background: #10b981; top: 15%; right: -40px; }
+
+        .hero-inner {
+            max-width: 1380px; margin: 0 auto; position: relative; z-index: 2;
+            display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 28px;
+        }
+        .hero-left { flex: 1; min-width: 300px; max-width: 740px; }
+        .hero-qnu-badge {
+            display: inline-flex; align-items: center; gap: 12px;
+            background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.28);
+            backdrop-filter: blur(12px); padding: 6px 18px 6px 7px; border-radius: 50px;
+            margin-bottom: 18px; animation: floatSoft 4s ease-in-out infinite;
+        }
+        .hero-qnu-badge img { width: 34px; height: 34px; border-radius: 50%; object-fit: contain; background: #fff; padding: 2px; }
+        .hero-qnu-badge span { font-size: 12.5px; font-weight: 700; color: #a7f3d0; }
+
+        .hero h1 { font-size: clamp(28px, 3.6vw, 44px); font-weight: 800; line-height: 1.2; margin-bottom: 14px; letter-spacing: -0.4px; }
+        .hero h1 .grad-text {
+            background: linear-gradient(90deg, #38bdf8, #34d399, #fbbf24, #f472b6);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .hero p { color: #e2e8f0; font-size: 15.5px; max-width: 660px; }
+        .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
+
+        .hero-right-media { display: flex; flex-direction: column; gap: 14px; width: 400px; max-width: 100%; }
+        .qnu-photo-card {
+            position: relative; border-radius: 18px; overflow: hidden;
+            border: 2px solid rgba(56, 189, 248, 0.65);
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45), 0 0 28px rgba(14, 165, 233, 0.32);
+            background: #0f172a;
+        }
+        .qnu-photo-card img { width: 100%; height: 210px; object-fit: cover; display: block; transition: transform 0.5s ease; }
+        .qnu-photo-card:hover img { transform: scale(1.06); }
+        .qnu-photo-caption {
+            position: absolute; bottom: 0; left: 0; right: 0; padding: 10px 14px;
+            background: linear-gradient(transparent, rgba(6, 19, 37, 0.92));
+            font-size: 12.5px; font-weight: 700; color: #a7f3d0; display: flex; align-items: center; gap: 8px;
+        }
+
+        .hero-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+        .h-stat {
+            background: rgba(255, 255, 255, 0.10); backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.20); padding: 12px 15px; border-radius: 14px; transition: all 0.25s;
+        }
+        .h-stat:hover { transform: translateY(-3px); border-color: #38bdf8; box-shadow: 0 8px 25px rgba(56, 189, 248, 0.25); }
+        .h-stat span { display: block; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.6px; color: #cbd5e1; font-weight: 600; margin-bottom: 2px; }
+        .h-stat strong { font-size: 18px; font-weight: 800; color: #34d399; }
+
+        /* ================= MAIN WRAPPER ================= */
+        .container { max-width: 1380px; margin: -44px auto 60px; padding: 0 24px; position: relative; z-index: 10; }
+        .card {
+            background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+            box-shadow: var(--shadow); padding: 26px; margin-bottom: 28px; scroll-margin-top: 86px;
+        }
+        .card-header {
+            display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+            padding-bottom: 14px; margin-bottom: 20px; border-bottom: 2px solid var(--border);
+        }
+        .card-title { display: flex; align-items: center; gap: 12px; }
+        .card-icon {
+            width: 44px; height: 44px; border-radius: 13px;
+            background: linear-gradient(135deg, #0ea5e9, #8b5cf6); color: #fff;
+            display: flex; align-items: center; justify-content: center; font-size: 19px; flex-shrink: 0;
+            box-shadow: 0 6px 16px rgba(14, 165, 233, 0.3);
+        }
+        .card-title h2 { font-size: 20px; font-weight: 800; color: var(--text); }
+
+        .status-badge {
+            display: inline-flex; align-items: center; gap: 7px; padding: 6px 14px; border-radius: 50px;
+            font-size: 12px; font-weight: 700; background: var(--bg); border: 1px solid var(--border); color: var(--muted);
+        }
+        .status-badge.ok { background: var(--emerald-soft); border-color: #10b981; color: var(--emerald-dark); }
+        .status-badge.warn { background: rgba(245, 158, 11, 0.14); border-color: var(--amber); color: #b45309; }
+
+        /* ================= BUTTONS ================= */
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            padding: 10px 18px; border-radius: 11px; font-size: 13.5px; font-weight: 600;
+            border: none; cursor: pointer; text-decoration: none; transition: all 0.22s; font-family: inherit;
+        }
+        .btn-emerald { background: linear-gradient(135deg, #10b981, #059669); color: #fff; box-shadow: 0 6px 18px rgba(16, 185, 129, 0.35); }
+        .btn-emerald:hover { transform: translateY(-2px); filter: brightness(1.08); }
+        .btn-navy { background: linear-gradient(135deg, #0f172a, #1e293b); color: #fff; }
+        .btn-blue { background: linear-gradient(135deg, #2563eb, #0ea5e9); color: #fff; }
+        .btn-amber { background: linear-gradient(135deg, #f59e0b, #ea580c); color: #fff; }
+        .btn-pink { background: linear-gradient(135deg, #ec4899, #8b5cf6); color: #fff; }
+        .btn-ghost { background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.32); backdrop-filter: blur(8px); }
+        .btn-ghost:hover { background: rgba(255,255,255,0.24); }
+        .btn-outline { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+        .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+
+        /* ================= WEBGIS WORKSPACE ================= */
+        .gis-workspace { display: grid; grid-template-columns: 365px 1fr; gap: 20px; align-items: start; }
+        .gis-sidebar { background: var(--bg); border: 1px solid var(--border); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+        .tab-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+        .tab-btn {
+            padding: 9px 6px; font-size: 11.5px; font-weight: 700; border-radius: 10px;
+            border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+            cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; font-family: inherit; transition: all 0.2s;
+        }
+        .tab-btn:hover { border-color: var(--primary); color: var(--primary); }
+        .tab-btn.active { background: linear-gradient(135deg, #0ea5e9, #8b5cf6); color: #fff; border-color: transparent; box-shadow: 0 4px 12px rgba(14, 165, 233, 0.35); }
+        .tab-pane { display: none; }
+        .tab-pane.active { display: flex; flex-direction: column; gap: 10px; }
+
+        .field label { display: block; font-size: 12px; font-weight: 700; color: var(--text); margin-bottom: 5px; }
+        .input {
+            width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px;
+            font-size: 13px; font-family: inherit; background: var(--surface); color: var(--text); outline: none; transition: 0.2s;
+        }
+        .input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.18); }
+        .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+        .selected-panel {
+            background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--emerald);
+            border-radius: 12px; padding: 12px; font-size: 12.5px;
+        }
+        .selected-panel h4 { font-size: 13px; font-weight: 800; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; }
+        .selected-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+        .selected-kv { background: var(--bg); padding: 6px 8px; border-radius: 8px; }
+        .selected-kv span { display: block; font-size: 10.5px; color: var(--muted); }
+        .selected-kv strong { font-size: 12.5px; }
+
+        .search-msg { font-size: 12.5px; color: var(--muted); background: var(--surface); border: 1px solid var(--border); padding: 10px 12px; border-radius: 10px; line-height: 1.5; }
+        .results-list { max-height: 230px; overflow-y: auto; display: none; flex-direction: column; gap: 8px; }
+        .results-list.show { display: flex; }
+        .res-item { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; cursor: pointer; font-size: 12.5px; transition: 0.15s; }
+        .res-item:hover { border-color: var(--primary); background: var(--emerald-soft); }
+        .res-item-top { display: flex; justify-content: space-between; align-items: center; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+        .badge-land { background: linear-gradient(135deg, #10b981, #0ea5e9); color: #fff; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+
+        /* ================= MAP PANEL + FLOATING LOẠI BẢN ĐỒ ================= */
+        .map-shell { border-radius: 16px; overflow: hidden; border: 1px solid var(--border); box-shadow: var(--shadow); background: var(--surface); position: relative; }
+        .map-bar { background: linear-gradient(90deg, #0a192f, #1e1b4b); color: #f8fafc; padding: 11px 14px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; font-size: 12.5px; }
+        .map-bar-left { display: flex; align-items: center; gap: 8px; font-weight: 600; color: #38bdf8; }
+        .pulse { width: 9px; height: 9px; border-radius: 50%; background: #10b981; animation: pulseGlow 1.8s infinite; }
+
+        .map-stage { position: relative; width: 100%; height: 590px; background: var(--bg); }
+        .map-canvas { width: 100%; height: 100%; display: block; border: none; }
+
+        .layer-switcher {
+            position: absolute; top: 14px; right: 14px; z-index: 650;
+            width: 248px; max-width: calc(100% - 28px);
+            background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+            box-shadow: 0 14px 34px rgba(15, 23, 42, 0.24); overflow: hidden;
+            backdrop-filter: blur(12px);
+        }
+        .ls-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 11px 14px; background: var(--surface); border-bottom: 1px solid var(--border);
+            font-size: 12px; font-weight: 800; letter-spacing: 0.4px; color: var(--text);
+            cursor: pointer; user-select: none; width: 100%; border-left: none; border-right: none; border-top: none; font-family: inherit;
+        }
+        .ls-header i.fa-chevron-up { transition: transform 0.2s ease; color: var(--muted); }
+        .layer-switcher.collapsed .ls-body { display: none; }
+        .layer-switcher.collapsed .ls-header { border-bottom: none; }
+        .layer-switcher.collapsed .ls-header i.fa-chevron-up { transform: rotate(180deg); }
+        .ls-body { padding: 8px; display: flex; flex-direction: column; gap: 3px; }
+        .ls-item {
+            display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+            padding: 9px 11px; border-radius: 9px; border: none; background: transparent;
+            color: var(--text); font-size: 12.5px; font-weight: 600; font-family: inherit;
+            cursor: pointer; transition: background 0.16s, color 0.16s;
+        }
+        .ls-item:hover { background: var(--bg); }
+        .ls-item.active {
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: #fff; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.32);
+        }
+        .ls-item i { width: 16px; text-align: center; font-size: 13px; color: var(--emerald-dark); }
+        .ls-item.active i { color: #fff; }
+        .ls-divider { height: 1px; background: var(--border); margin: 4px 6px; }
+        .ls-toggle {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 8px 11px; border-radius: 9px; font-size: 12px; font-weight: 700;
+            color: var(--text); cursor: pointer; background: var(--bg);
+        }
+        .ls-toggle input { accent-color: #2563eb; width: 15px; height: 15px; cursor: pointer; }
+        .ls-opacity { padding: 8px 11px; border-radius: 9px; font-size: 12px; background: var(--bg); }
+        .ls-opacity input[type="range"] { width: 100%; accent-color: #2563eb; cursor: pointer; margin-top: 4px; }
+
+        .attr-table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 240px; }
+        .attr-table th { background: #f1f5f9; color: #0a192f; text-align: left; padding: 5px 8px; border: 1px solid #cbd5e1; width: 42%; font-weight: 700; }
+        .attr-table td { padding: 5px 8px; border: 1px solid #cbd5e1; color: #1e293b; word-break: break-word; }
+        .attr-title { font-weight: 800; color: #0a192f; font-size: 13.5px; margin-bottom: 6px; padding-bottom: 4px; border-bottom: 2px solid #0ea5e9; }
+
+        .legend-strip { display: flex; flex-wrap: wrap; gap: 14px; padding: 12px 16px; background: var(--bg); border-top: 1px solid var(--border); font-size: 12px; }
+        .leg-item { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--text); }
+        .swatch { width: 14px; height: 14px; border-radius: 4px; border: 1px solid rgba(0,0,0,0.2); }
+
+        /* ================= DASHBOARD BIỂU ĐỒ ================= */
+        .dash-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 24px; align-items: center; }
+        .chart-box { position: relative; height: 320px; width: 100%; }
+        .kpi-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+        .kpi-mini { background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 18px; border-left: 4px solid var(--primary); }
+        .kpi-mini span { display: block; font-size: 12px; color: var(--muted); font-weight: 600; }
+        .kpi-mini strong { font-size: 24px; font-weight: 800; color: var(--text); }
+
+        /* ================= TỔNG QUAN KHU VỰC ================= */
+        .area-banner {
+            background: linear-gradient(120deg, #0ea5e9 0%, #2563eb 38%, #8b5cf6 72%, #ec4899 100%);
+            background-size: 220% 220%; animation: gradientFlow 12s ease infinite;
+            border-radius: 16px; padding: 22px 24px; color: #fff; margin-bottom: 18px;
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+            box-shadow: 0 14px 30px rgba(37, 99, 235, 0.25);
+        }
+        .area-banner h3 { font-size: 19px; font-weight: 800; margin-bottom: 4px; }
+        .area-banner p { font-size: 13.5px; opacity: 0.95; max-width: 780px; }
+        .area-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+        .area-pill {
+            background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.35);
+            backdrop-filter: blur(8px); padding: 6px 12px; border-radius: 999px;
+            font-size: 12px; font-weight: 700; color: #fff;
+        }
+        .area-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+        .area-kpi {
+            border-radius: 14px; padding: 15px 16px; border: 1px solid var(--border);
+            background: var(--bg); position: relative; overflow: hidden;
+        }
+        .area-kpi::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+            background: var(--kpi-grad, linear-gradient(90deg, #0ea5e9, #10b981));
+        }
+        .area-kpi span { font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+        .area-kpi strong { display: block; font-size: 17px; font-weight: 800; color: var(--text); margin-top: 3px; }
+        .area-kpi small { font-size: 12px; color: var(--muted); }
+
+        .area-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+        .area-tab {
+            padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border);
+            background: var(--bg); color: var(--text); font-size: 12.5px; font-weight: 700;
+            cursor: pointer; font-family: inherit; transition: all 0.2s; display: inline-flex; align-items: center; gap: 7px;
+        }
+        .area-tab:hover { border-color: var(--primary); color: var(--primary); transform: translateY(-1px); }
+        .area-tab.active {
+            background: linear-gradient(135deg, #0ea5e9, #8b5cf6); color: #fff; border-color: transparent;
+            box-shadow: 0 6px 16px rgba(139, 92, 246, 0.32);
+        }
+
+        .area-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+        .area-card {
+            border: 1px solid var(--border); border-radius: 16px; padding: 18px 20px;
+            background: var(--bg); position: relative; transition: transform 0.22s, box-shadow 0.22s;
+        }
+        .area-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+        .area-card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+        .area-ico {
+            width: 40px; height: 40px; border-radius: 12px; color: #fff;
+            display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0;
+        }
+        .area-card h4 { font-size: 15.5px; font-weight: 800; color: var(--text); }
+        .area-card p { font-size: 13.5px; color: var(--text); margin-bottom: 8px; }
+        .area-list { padding-left: 18px; font-size: 13px; color: var(--muted); line-height: 1.7; }
+        .area-list strong { color: var(--text); }
+        .tag-ref {
+            display: inline-flex; align-items: center; gap: 6px; margin-top: 8px;
+            padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
+            background: rgba(245, 158, 11, 0.14); color: #b45309; border: 1px solid rgba(245, 158, 11, 0.35);
+        }
+        [data-theme="dark"] .tag-ref { color: #fbbf24; }
+
+        /* ================= FAQ ACCORDION ================= */
+        .faq-toolbar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+        .faq-list { display: flex; flex-direction: column; gap: 10px; }
+        .faq-item { border: 1px solid var(--border); border-radius: 14px; background: var(--bg); overflow: hidden; }
+        .faq-q {
+            width: 100%; text-align: left; background: transparent; border: none; padding: 15px 18px;
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            font-size: 14.5px; font-weight: 700; color: var(--text); cursor: pointer; font-family: inherit;
+        }
+        .faq-q:hover { color: var(--primary); }
+        .faq-q i.fa-chevron-down { transition: transform 0.2s ease; color: var(--muted); flex-shrink: 0; }
+        .faq-item.open .faq-q i.fa-chevron-down { transform: rotate(180deg); color: var(--primary); }
+        .faq-a { display: none; padding: 0 18px 16px; font-size: 13.5px; color: var(--muted); line-height: 1.7; border-top: 1px dashed var(--border); }
+        .faq-item.open .faq-a { display: block; padding-top: 12px; }
+        .faq-a ul { padding-left: 18px; margin-top: 6px; }
+        .faq-a strong { color: var(--text); }
+
+        /* ================= BÌNH LUẬN CỘNG ĐỒNG ================= */
+        .comment-layout { display: grid; grid-template-columns: 360px 1fr; gap: 22px; align-items: start; }
+        .comment-form { background: var(--bg); border: 1px solid var(--border); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+        .comment-list { display: flex; flex-direction: column; gap: 12px; }
+        .comment-card { background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 15px 18px; }
+        .comment-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+        .comment-author { display: flex; align-items: center; gap: 10px; }
+        .comment-avatar {
+            width: 36px; height: 36px; border-radius: 50%;
+            background: linear-gradient(135deg, #0ea5e9, #8b5cf6); color: #fff;
+            display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px;
+        }
+        .comment-topic { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--emerald-soft); color: var(--emerald-dark); }
+        .comment-body { font-size: 13.5px; color: var(--text); white-space: pre-line; margin-bottom: 10px; }
+        .comment-actions { display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--muted); }
+        .comment-actions button { background: none; border: none; color: var(--muted); cursor: pointer; font-family: inherit; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; }
+        .comment-actions button:hover { color: var(--primary); }
+
+        /* ================= INTRO & TABLE ================= */
+        .intro-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 26px; align-items: start; }
+        .sub-heading { font-size: 17px; font-weight: 800; color: var(--primary); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; scroll-margin-top: 90px; }
+        .notice { background: rgba(245, 158, 11, 0.12); border-left: 4px solid var(--amber); padding: 12px 16px; border-radius: 0 10px 10px 0; font-size: 13px; color: var(--text); margin-top: 14px; }
+        .tech-list { display: grid; gap: 12px; }
+        .tech-card { background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; display: flex; gap: 12px; align-items: flex-start; }
+        .tech-card i { font-size: 20px; color: var(--primary); margin-top: 2px; flex-shrink: 0; }
+        .tech-card strong { display: block; font-size: 14px; color: var(--text); margin-bottom: 2px; }
+        .tech-card span { font-size: 12.5px; color: var(--muted); line-height: 1.55; }
+
+        .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; background: var(--bg); border: 1px solid var(--border); padding: 12px 16px; border-radius: 12px; margin-bottom: 16px; }
+        .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; }
+        table.main-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        table.main-table thead th { background: linear-gradient(90deg, #0a192f, #1e1b4b); color: #fff; padding: 13px 12px; text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.4px; white-space: nowrap; }
+        table.main-table tbody td { padding: 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+        tr.leader { background: var(--emerald-soft) !important; }
+        .role-pill { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; margin-top: 3px; }
+        .role-leader { background: #dcfce7; color: #166534; }
+        .role-member { background: #e0f2fe; color: #075985; }
+        .mssv { font-family: 'Consolas', monospace; background: var(--bg); padding: 3px 8px; border-radius: 6px; font-weight: 700; color: var(--text); border: 1px solid var(--border); }
+        .slider-box { min-width: 185px; }
+        .slider-box input[type=range] { width: 100%; accent-color: var(--primary); cursor: pointer; }
+        .bar-bg { height: 6px; background: var(--border); border-radius: 6px; overflow: hidden; margin-top: 4px; }
+        .bar-fg { height: 100%; border-radius: 6px; transition: width 0.2s; }
+        .rank { display: inline-block; padding: 4px 11px; border-radius: 50px; font-size: 11.5px; font-weight: 700; }
+        .rank-xs { background: #dcfce7; color: #15803d; }
+        .rank-t { background: #e0f2fe; color: #0369a1; }
+        .rank-k { background: #fef3c7; color: #b45309; }
+        .rank-c { background: #fee2e2; color: #b91c1c; }
+
+        .note-input {
+            width: 100%; min-width: 200px; min-height: 44px; padding: 7px 10px;
+            border: 1px solid var(--border); border-radius: 8px; font-size: 12.5px;
+            font-family: inherit; color: var(--text); background: var(--surface); resize: vertical; outline: none;
+        }
+        .note-input:focus { border-color: var(--primary); }
+
+        .contact-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+        .c-box { background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+        .c-box i { font-size: 24px; background: linear-gradient(135deg, #0ea5e9, #8b5cf6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 10px; }
+        .c-box h4 { font-size: 15px; color: var(--text); margin-bottom: 6px; }
+        .c-box p { font-size: 13px; color: var(--muted); }
+
+        footer {
+            background: linear-gradient(135deg, #061325, #1e1b4b); color: #cbd5e1;
+            text-align: center; padding: 32px 20px; font-size: 13px;
+            border-top: 3px solid transparent;
+            border-image: linear-gradient(90deg, #0ea5e9, #10b981, #ec4899) 1;
+        }
+        .footer-brand { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+        .footer-brand img { width: 32px; height: 32px; border-radius: 50%; background: #fff; padding: 2px; }
+
+        .toast {
+            position: fixed; bottom: 24px; right: 24px; background: #0a192f; color: #fff;
+            padding: 12px 18px; border-radius: 12px; border-left: 4px solid #38bdf8;
+            font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 10px;
+            transform: translateY(100px); opacity: 0; transition: 0.25s; z-index: 2000;
+        }
+        .toast.show { transform: translateY(0); opacity: 1; }
+
+        @media print {
+            .navbar, .hero-actions, .tab-bar, .area-nav, .gis-sidebar .btn, #btnWmsIframeMode, #btnToggleSwitcher, #btnFull, #geoserverOriginalLink, .layer-switcher, .toolbar button, #importJsonLabel, .toast, #commentForm, .comment-actions { display: none !important; }
+            .container { margin-top: 0; }
+            .card { box-shadow: none; break-inside: avoid; }
+        }
+
+        @media (max-width: 1024px) {
+            .gis-workspace, .dash-grid, .intro-grid, .contact-grid, .area-grid, .comment-layout { grid-template-columns: 1fr; }
+            .area-kpis { grid-template-columns: repeat(2, 1fr); }
+            .map-stage { height: 480px; }
+            .hero-right-media { width: 100%; }
+        }
+        @media (max-width: 768px) {
+            .nav-inner { height: auto; flex-direction: column; padding: 10px 14px; }
+            .nav-menu { flex-wrap: wrap; justify-content: center; }
+            .layer-switcher { width: 210px; }
+            .area-kpis { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="nav-inner">
+            <a href="#top" class="brand">
+                <img src="logo-qnu.jpg" alt="Logo Đại học Quy Nhơn">
+                <div class="brand-text">
+                    <strong>WebGIS Xã Mỹ Cát</strong>
+                    <span>Quản lý đất đai 46B • ĐH Quy Nhơn</span>
+                </div>
+            </a>
+
+            <ul class="nav-menu">
+                <li class="nav-item"><a href="#webgis" class="nav-link"><i class="fa-solid fa-map-location-dot"></i> Bản đồ GIS</a></li>
+                <li class="nav-item"><a href="#thongke" class="nav-link"><i class="fa-solid fa-chart-pie"></i> Thống kê</a></li>
+                <li class="nav-item"><a href="#tongquankhuvuc" class="nav-link"><i class="fa-solid fa-compass"></i> Địa lý Mỹ Cát</a></li>
+                <li class="nav-item"><a href="#faq" class="nav-link"><i class="fa-solid fa-circle-question"></i> Hỏi đáp</a></li>
+                <li class="nav-item"><a href="#binhluan" class="nav-link"><i class="fa-solid fa-comments"></i> Bình luận</a></li>
+                <li class="nav-item">
+                    <a href="#gioithieu" class="nav-link"><i class="fa-solid fa-circle-info"></i> Giới thiệu <i class="fa-solid fa-chevron-down" style="font-size:10px;"></i></a>
+                    <ul class="dropdown-menu">
+                        <li><a href="#tong-quan"><i class="fa-solid fa-book-open"></i> Tổng quan đề tài</a></li>
+                        <li><a href="#kien-truc"><i class="fa-solid fa-layer-group"></i> Kiến trúc PostGIS – GeoServer</a></li>
+                    </ul>
+                </li>
+                <li class="nav-item"><a href="#thanhvien" class="nav-link"><i class="fa-solid fa-users"></i> Thành viên</a></li>
+                <li class="nav-item"><a href="#lienhe" class="nav-link"><i class="fa-solid fa-address-book"></i> Liên hệ</a></li>
+                <li class="nav-item">
+                    <button type="button" class="theme-btn" id="themeToggle" title="Chuyển chế độ Sáng / Tối">
+                        <i class="fa-solid fa-moon"></i>
+                    </button>
+                </li>
+            </ul>
+        </div>
+    </nav>
+
+    <header class="hero" id="top">
+        <div class="hero-orb orb-1"></div>
+        <div class="hero-orb orb-2"></div>
+        <div class="hero-orb orb-3"></div>
+        <div class="hero-inner">
+            <div class="hero-left">
+                <div class="hero-qnu-badge">
+                    <img src="logo-qnu.jpg" alt="QNU">
+                    <span>Khoa Khoa học Tự nhiên • Trường Đại học Quy Nhơn</span>
+                </div>
+                <h1>Hệ thống WebGIS <span class="grad-text">Thông minh</span><br>Quản lý Thửa đất Xã Mỹ Cát</h1>
+                <p>Nền tảng địa chính thế hệ mới tích hợp <strong>Bản đồ Vệ tinh, Tra cứu đa tiêu chí, Biểu đồ cơ cấu đất tự động</strong>, <strong>Tổng quan địa lý khu vực</strong>, <strong>Hỏi đáp (FAQ)</strong> và <strong>Bình luận cộng đồng</strong>.</p>
+                <div class="hero-actions">
+                    <a href="#webgis" class="btn btn-emerald"><i class="fa-solid fa-magnifying-glass-location"></i> Mở bản đồ tra cứu</a>
+                    <a href="#thongke" class="btn btn-pink"><i class="fa-solid fa-chart-pie"></i> Xem biểu đồ thống kê</a>
+                    <a href="#faq" class="btn btn-amber"><i class="fa-solid fa-circle-question"></i> Câu hỏi thường gặp</a>
+                    <a href="#binhluan" class="btn btn-blue"><i class="fa-solid fa-comments"></i> Gửi bình luận</a>
+                    <a href="#thanhvien" class="btn btn-ghost"><i class="fa-solid fa-clipboard-check"></i> Chấm công nhóm</a>
+                    <button type="button" class="btn btn-ghost" onclick="window.print()"><i class="fa-solid fa-print"></i> In / PDF</button>
+                </div>
+            </div>
+
+            <div class="hero-right-media">
+                <div class="qnu-photo-card">
+                    <img src="DaiHocQuyNhon.webp" alt="Trường Đại học Quy Nhơn" onerror="this.onerror=null; this.src='logo-qnu.jpg'; this.style.objectFit='contain'; this.style.background='#fff'; this.style.padding='16px';">
+                    <div class="qnu-photo-caption">
+                        <i class="fa-solid fa-building-columns"></i> Trường Đại học Quy Nhơn (QNU)
+                    </div>
+                </div>
+                <div class="hero-stats">
+                    <div class="h-stat"><span>Địa bàn</span><strong>Xã Mỹ Cát</strong></div>
+                    <div class="h-stat"><span>Hệ tọa độ</span><strong>EPSG:4326</strong></div>
+                    <div class="h-stat"><span>Thành viên</span><strong>8 sinh viên</strong></div>
+                    <div class="h-stat"><span>Hoàn thành</span><strong id="kpiExcellent">8 / 8</strong></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+
+        <!-- MỤC 1: BẢN ĐỒ WEBGIS -->
+        <section id="webgis" class="card">
+            <div class="card-header">
+                <div class="card-title">
+                    <div class="card-icon"><i class="fa-solid fa-magnifying-glass-location"></i></div>
+                    <h2>1. Bản đồ WebGIS &amp; Tra cứu Thửa đất Trực tiếp</h2>
+                </div>
+                <span class="status-badge" id="wfsStatus">
+                    <i class="fa-solid fa-spinner fa-spin"></i> Đang khởi tạo bản đồ...
+                </span>
+            </div>
+
+            <div class="gis-workspace">
+                <aside class="gis-sidebar">
+                    <div class="tab-bar">
+                        <button type="button" class="tab-btn active" data-tab="t-to-thua"><i class="fa-solid fa-border-all"></i> Tờ / Thửa</button>
+                        <button type="button" class="tab-btn" data-tab="t-chu"><i class="fa-solid fa-user"></i> Tên chủ</button>
+                        <button type="button" class="tab-btn" data-tab="t-loai"><i class="fa-solid fa-tags"></i> Loại đất</button>
+                        <button type="button" class="tab-btn" data-tab="t-free"><i class="fa-solid fa-magnifying-glass"></i> Tìm tự do</button>
+                        <button type="button" class="tab-btn" data-tab="t-adv"><i class="fa-solid fa-sliders"></i> Nâng cao</button>
+                        <button type="button" class="tab-btn" onclick="resetSearch()"><i class="fa-solid fa-rotate-left"></i> Đặt lại</button>
+                    </div>
+
+                    <form class="tab-pane active" id="t-to-thua" onsubmit="event.preventDefault(); searchDiaChinh();">
+                        <div class="row-2">
+                            <div class="field"><label for="qTo">Số hiệu tờ (SHBANDO)</label><input type="number" id="qTo" class="input" placeholder="VD: 14"></div>
+                            <div class="field"><label for="qThua">Số thứ tự thửa (SHTHUA)</label><input type="number" id="qThua" class="input" placeholder="VD: 37"></div>
+                        </div>
+                        <button type="submit" class="btn btn-blue"><i class="fa-solid fa-crosshairs"></i> Tra tờ / thửa ngay</button>
+                    </form>
+
+                    <form class="tab-pane" id="t-chu" onsubmit="event.preventDefault(); searchChu();">
+                        <div class="field"><label for="qTenChu">Họ và tên chủ sử dụng</label><input type="text" id="qTenChu" class="input" placeholder="Nhập họ tên chủ sử dụng..."></div>
+                        <button type="submit" class="btn btn-navy"><i class="fa-solid fa-user-check"></i> Tra người sử dụng</button>
+                    </form>
+
+                    <form class="tab-pane" id="t-loai" onsubmit="event.preventDefault(); searchLoaiDat();">
+                        <div class="field"><label for="qLoaiInp">Mã số / Ký hiệu loại đất (KH2003 / MALOAIDAT)</label><input type="text" id="qLoaiInp" class="input" placeholder="VD: LUC, ONT, BHK, 39, 5"></div>
+                        <button type="submit" class="btn btn-amber"><i class="fa-solid fa-filter"></i> Lọc theo loại đất</button>
+                    </form>
+
+                    <form class="tab-pane" id="t-free" onsubmit="event.preventDefault(); searchFree();">
+                        <div class="field"><label for="qFree">Từ khóa tự do</label><input type="text" id="qFree" class="input" placeholder="Nhập số tờ, số thửa, loại đất hoặc tên chủ..."></div>
+                        <button type="submit" class="btn btn-emerald"><i class="fa-solid fa-search"></i> Tìm kiếm tự do</button>
+                    </form>
+
+                    <form class="tab-pane" id="t-adv" onsubmit="event.preventDefault(); searchNangCao();">
+                        <div class="row-2">
+                            <div class="field"><label for="advTo">Số tờ</label><input type="number" id="advTo" class="input" placeholder="VD: 14"></div>
+                            <div class="field"><label for="advMin">Diện tích từ (m²)</label><input type="number" id="advMin" class="input" placeholder="100"></div>
+                        </div>
+                        <div class="field"><label for="advDat">Mã / Ký hiệu loại đất</label><input type="text" id="advDat" class="input" placeholder="VD: ONT, LUC, 39"></div>
+                        <button type="submit" class="btn btn-pink"><i class="fa-solid fa-wand-magic-sparkles"></i> Tìm kết hợp</button>
+                    </form>
+
+                    <div class="selected-panel" id="selectedPanel">
+                        <h4>
+                            <span><i class="fa-solid fa-vector-square" style="color:var(--emerald-dark);"></i> Thửa đất đang chọn</span>
+                            <button type="button" class="btn btn-outline" style="padding:3px 9px; font-size:11px;" onclick="copySelectedParcel()">Copy</button>
+                        </h4>
+                        <div class="selected-grid">
+                            <div class="selected-kv"><span>Tờ / Thửa</span><strong id="selToThua">—</strong></div>
+                            <div class="selected-kv"><span>Loại đất</span><strong id="selLoai">—</strong></div>
+                            <div class="selected-kv"><span>Diện tích</span><strong id="selDt">—</strong></div>
+                            <div class="selected-kv"><span>Tọa độ tâm</span><strong id="selCoord">—</strong></div>
+                        </div>
+                    </div>
+
+                    <div class="search-msg" id="searchMsg">
+                        <i class="fa-solid fa-hand-pointer" style="color:var(--primary);"></i>
+                        Bấm trực tiếp vào bất kỳ thửa đất nào trên bản đồ hoặc lát cắt biểu đồ để xem thuộc tính.
+                    </div>
+                    <div class="results-list" id="resultsList"></div>
+                </aside>
+
+                <div class="map-shell" id="mapShell">
+                    <div class="map-bar">
+                        <div class="map-bar-left"><span class="pulse"></span> <span id="mapModeLabel">MyCat123:MyCat • EPSG:4326</span></div>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                            <button type="button" class="btn btn-outline" style="padding:5px 10px; font-size:12px;" id="btnWmsIframeMode">
+                                <i class="fa-solid fa-window-restore"></i> Chế độ: Link gốc WMS
+                            </button>
+                            <button type="button" class="btn btn-outline" style="padding:5px 10px; font-size:12px;" id="btnToggleSwitcher">
+                                <i class="fa-solid fa-layer-group"></i> Loại bản đồ
+                            </button>
+                            <a class="btn btn-outline" style="padding:5px 10px; font-size:12px;" id="geoserverOriginalLink" href="http://localhost:8080/geoserver/MyCat123/wms?service=WMS&version=1.1.0&request=GetMap&layers=MyCat123%3AMyCat&bbox=109.11049856292448%2C14.125564622837976%2C109.17580209545697%2C14.162378301475073&width=768&height=432&srs=EPSG%3A4326&styles=&format=application/openlayers" target="_blank" rel="noopener">
+                                <i class="fa-solid fa-arrow-up-right-from-square"></i> GeoServer
+                            </a>
+                            <button type="button" class="btn btn-outline" style="padding:5px 10px; font-size:12px;" id="btnFull">
+                                <i class="fa-solid fa-expand"></i> Toàn màn hình
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="map-stage">
+                        <div id="mapFrame" class="map-canvas"></div>
+                        <iframe
+                            id="wmsOriginalIframe"
+                            class="map-canvas"
+                            style="display:none;"
+                            src="about:blank"
+                            title="Bản đồ WMS OpenLayers gốc từ GeoServer">
+                        </iframe>
+
+                        <!-- Bảng LOẠI BẢN ĐỒ nổi góc phải -->
+                        <div class="layer-switcher" id="layerSwitcher">
+                            <button type="button" class="ls-header" id="lsHeaderBtn" aria-expanded="true">
+                                <span>LOẠI BẢN ĐỒ</span>
+                                <i class="fa-solid fa-chevron-up"></i>
+                            </button>
+                            <div class="ls-body">
+                                <button type="button" class="ls-item" data-base="osm">
+                                    <i class="fa-solid fa-road"></i> Đường Phố mới (OSM)
+                                </button>
+                                <button type="button" class="ls-item active" data-base="esri">
+                                    <i class="fa-solid fa-satellite"></i> Vệ tinh (Esri Satellite)
+                                </button>
+                                <button type="button" class="ls-item" data-base="googleSat">
+                                    <i class="fa-solid fa-earth-asia"></i> Google Vệ Tinh
+                                </button>
+                                <button type="button" class="ls-item" data-base="googleTerrain">
+                                    <i class="fa-solid fa-mountain-sun"></i> Google Địa Hình
+                                </button>
+                                <button type="button" class="ls-item" data-base="topo">
+                                    <i class="fa-solid fa-mountain"></i> Địa hình (OpenTopo)
+                                </button>
+                                <button type="button" class="ls-item" data-base="grid">
+                                    <i class="fa-solid fa-border-none"></i> Lưới tọa độ (Offline)
+                                </button>
+                                <div class="ls-divider"></div>
+                                <label class="ls-toggle">
+                                    <span><i class="fa-solid fa-draw-polygon" style="color:#2563eb; margin-right:6px;"></i> Quy hoạch / Thửa đất</span>
+                                    <input type="checkbox" id="toggleParcelLayer" checked>
+                                </label>
+                                <div class="ls-opacity">
+                                    <div style="display:flex; justify-content:space-between; font-weight:700;">
+                                        <span>Độ mờ lớp</span>
+                                        <span id="opacityVal" style="color:#2563eb;">74%</span>
+                                    </div>
+                                    <input type="range" id="opacityRange" min="15" max="100" value="74">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="legend-strip">
+                        <span class="leg-item"><span class="swatch" style="background:#f472b6;"></span> ONT</span>
+                        <span class="leg-item"><span class="swatch" style="background:#fde047;"></span> LUC</span>
+                        <span class="leg-item"><span class="swatch" style="background:#fef08a;"></span> BHK</span>
+                        <span class="leg-item"><span class="swatch" style="background:#fdba74;"></span> CLN</span>
+                        <span class="leg-item"><span class="swatch" style="background:#4ade80;"></span> RSX/RPH</span>
+                        <span class="leg-item"><span class="swatch" style="background:#fb923c;"></span> DGT</span>
+                        <span class="leg-item"><span class="swatch" style="background:#38bdf8;"></span> SON/DTL/MNC</span>
+                        <span class="leg-item"><span class="swatch" style="background:#cbd5e1;"></span> BCS</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- MỤC 2: DASHBOARD THỐNG KÊ -->
+        <section id="thongke" class="card">
+            <div class="card-header">
+                <div class="card-title">
+                    <div class="card-icon"><i class="fa-solid fa-chart-pie"></i></div>
+                    <h2>2. Dashboard Thống kê Cơ cấu Loại đất Xã Mỹ Cát</h2>
+                </div>
+                <span class="status-badge ok" id="dashBadge"><i class="fa-solid fa-bolt"></i> Tự động tính từ dữ liệu bản đồ</span>
+            </div>
+            <div class="dash-grid">
+                <div class="chart-box">
+                    <canvas id="landChart"></canvas>
+                </div>
+                <div class="kpi-cards">
+                    <div class="kpi-mini" style="border-left-color:#0ea5e9;">
+                        <span>Tổng số thửa đất</span>
+                        <strong id="statTotalParcels">—</strong>
+                    </div>
+                    <div class="kpi-mini" style="border-left-color:#10b981;">
+                        <span>Tổng diện tích (ha)</span>
+                        <strong id="statTotalArea">—</strong>
+                    </div>
+                    <div class="kpi-mini" style="border-left-color:#ec4899;">
+                        <span>Số loại đất phân biệt</span>
+                        <strong id="statLandTypes">—</strong>
+                    </div>
+                    <div class="kpi-mini" style="border-left-color:#f59e0b;">
+                        <span>Loại đất phổ biến nhất</span>
+                        <strong id="statTopLand">—</strong>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- MỤC 3: TỔNG QUAN KHU VỰC XÃ MỸ CÁT -->
+        <section id="tongquankhuvuc" class="card">
+            <div class="card-header">
+                <div class="card-title">
+                    <div class="card-icon" style="background:linear-gradient(135deg,#10b981,#0ea5e9,#ec4899);"><i class="fa-solid fa-compass"></i></div>
+                    <h2>3. Tổng quan Địa lý – Kinh tế – Hạ tầng Xã Mỹ Cát</h2>
+                </div>
+                <span class="status-badge ok"><i class="fa-solid fa-sparkles"></i> Hồ sơ nền khu vực</span>
+            </div>
+
+            <div class="area-banner">
+                <div>
+                    <h3>Xã Mỹ Cát — Không gian ven biển &amp; đồng bằng giàu bản sắc</h3>
+                    <p>Bổ sung ngữ cảnh địa lý, lịch sử, hạ tầng, tiện ích và định hướng phát triển song hành cùng bản đồ địa chính — giúp người xem đọc hiểu thửa đất trong bức tranh không gian tổng thể.</p>
+                </div>
+                <div class="area-pills">
+                    <span class="area-pill"><i class="fa-solid fa-location-dot"></i> Phù Mỹ • Bình Định</span>
+                    <span class="area-pill"><i class="fa-solid fa-map"></i> WGS 84 / EPSG:4326</span>
+                    <span class="area-pill"><i class="fa-solid fa-leaf"></i> Đất nông nghiệp &amp; dân cư</span>
+                </div>
+            </div>
+
+            <div class="area-kpis">
+                <div class="area-kpi" style="--kpi-grad:linear-gradient(90deg,#0ea5e9,#2563eb);">
+                    <span>Vị trí &amp; liên kết</span>
+                    <strong>Đông Phù Mỹ</strong>
+                    <small>Kết nối trục ven biển &amp; QL1A</small>
+                </div>
+                <div class="area-kpi" style="--kpi-grad:linear-gradient(90deg,#10b981,#059669);">
+                    <span>Dân cư &amp; sinh kế</span>
+                    <strong>~5.000 – 7.000 người</strong>
+                    <small>Nông nghiệp (lúa, mía, hoa màu), chăn nuôi, dịch vụ</small>
+                </div>
+                <div class="area-kpi" style="--kpi-grad:linear-gradient(90deg,#f59e0b,#ec4899);">
+                    <span>Hạ tầng thiết yếu</span>
+                    <strong>Điện • Nước • Viễn thông</strong>
+                    <small>Phục vụ dân sinh &amp; sản xuất</small>
+                </div>
+                <div class="area-kpi" style="--kpi-grad:linear-gradient(90deg,#8b5cf6,#ec4899);">
+                    <span>Giá đất tham khảo</span>
+                    <strong>300k–500k / 1,5–3tr</strong>
+                    <small>Đất NN / Thổ cư theo nguồn tham khảo</small>
+                </div>
+            </div>
+
+            <div class="area-nav" role="tablist" aria-label="Chủ đề tổng quan xã Mỹ Cát">
+                <button type="button" class="area-tab active" data-area="all"><i class="fa-solid fa-border-all"></i> Tất cả (6)</button>
+                <button type="button" class="area-tab" data-area="geo"><i class="fa-solid fa-mountain-sun"></i> Địa lý &amp; Dân cư</button>
+                <button type="button" class="area-tab" data-area="history"><i class="fa-solid fa-landmark"></i> Lịch sử &amp; Văn hóa</button>
+                <button type="button" class="area-tab" data-area="infra"><i class="fa-solid fa-road"></i> Hạ tầng &amp; Tiện ích</button>
+                <button type="button" class="area-tab" data-area="planning"><i class="fa-solid fa-chart-line"></i> Đất đai &amp; Quy hoạch</button>
+            </div>
+
+            <div class="area-grid" id="areaGrid">
+                <article class="area-card" data-cat="geo">
+                    <div class="area-card-head">
+                        <div class="area-ico" style="background:linear-gradient(135deg,#0ea5e9,#2563eb);"><i class="fa-solid fa-location-dot"></i></div>
+                        <h4>1. Giới thiệu chung &amp; Vị trí địa lý</h4>
+                    </div>
+                    <p>Xã Mỹ Cát thuộc vùng huyện Phù Mỹ (tỉnh Bình Định trước đây), có sự giao thoa giữa dải đồng bằng sản xuất và không gian ven biển – đầm phá.</p>
+                    <ul class="area-list">
+                        <li><strong>Vai trò liên kết:</strong> Kết nối các xã lân cận như Mỹ Thọ, Mỹ Châu, Mỹ Lợi và mở rộng hướng tiếp cận các tuyến giao thông trục chính.</li>
+                        <li><strong>Đặc trưng GIS:</strong> Phân hóa rõ giữa các thửa đất sản xuất nông nghiệp (<code>LUC</code>, <code>BHK</code>, <code>CLN</code>), đất ở (<code>ONT</code>) và hành lang giao thông/mặt nước.</li>
+                    </ul>
+					<img src="xaMyCat.jfif" alt="Toàn cảnh xã Mỹ Cát" class="area-photo" style="width: 90%; max-width: 520px; height: 220px; object-fit: cover; border-radius: 12px; margin: 12px auto 0; display: block; border: 1px solid #cbd5e1;">
+                </article>
+
+                <article class="area-card" data-cat="geo">
+                    <div class="area-card-head">
+                        <div class="area-ico" style="background:linear-gradient(135deg,#10b981,#059669);"><i class="fa-solid fa-users-line"></i></div>
+                        <h4>2. Dân cư, Kinh tế &amp; Bản sắc</h4>
+                    </div>
+                    <p>Dân số khoảng <strong>5.000 – 7.000 người</strong> (theo nguồn tham khảo), chủ yếu gắn bó với nông nghiệp, tiểu thủ công nghiệp và buôn bán nhỏ.</p>
+                    <ul class="area-list">
+                        <li><strong>Đặc điểm kinh tế:</strong> Nông nghiệp (lúa, mía, hoa màu), chăn nuôi và một số nghề truyền thống.</li>
+                        <li><strong>Đời sống văn hóa:</strong> Gìn giữ lễ hội dân gian, đình làng, di tích lịch sử và ẩm thực đặc trưng miền Trung.</li>
+                    </ul>
+					<img src="DanCuMyCat.jfif" alt="Dân cư và không gian xã Mỹ Cát" class="area-photo" loading="lazy"
+     style="width: 90%; max-width: 520px; height: 220px; object-fit: cover; border-radius: 12px; margin: 12px auto 0; display: block; border: 1px solid #cbd5e1;"
+     onerror="this.style.display='none';">
+                    <span class="tag-ref"><i class="fa-solid fa-circle-info"></i> Số liệu dân cư/kinh tế lấy theo nguồn tham khảo cũ cần đối chiếu niên giám mới nhất</span>
+                </article>
+
+                <article class="area-card" data-cat="history">
+                    <div class="area-card-head">
+                        <div class="area-ico" style="background:linear-gradient(135deg,#8b5cf6,#ec4899);"><i class="fa-solid fa-clock-rotate-left"></i></div>
+                        <h4>3. Lịch sử hình thành &amp; Biến động</h4>
+                    </div>
+                    <p>Tiến trình khai khẩn và chuyển dịch không gian gắn với lịch sử vùng đất Phù Mỹ qua các giai đoạn.</p>
+                    <ul class="area-list">
+                        <li><strong>Chuyển dịch sử dụng đất:</strong> Từ canh tác quảng canh sang thâm canh, chỉnh trang khu dân cư và cập nhật hồ sơ địa chính số.</li>
+                        <li><strong>Lưu ý hành chính:</strong> Các mốc sáp nhập, điều chỉnh địa giới hoặc tên gọi đơn vị hành chính cần đối chiếu văn bản ban hành hiệu lực.</li>
+                    </ul>
+                </article>
+
+                <article class="area-card" data-cat="infra">
+                    <div class="area-card-head">
+                        <div class="area-ico" style="background:linear-gradient(135deg,#f59e0b,#ea580c);"><i class="fa-solid fa-route"></i></div>
+                        <h4>4. Hạ tầng giao thông &amp; Kỹ thuật</h4>
+                    </div>
+                    <p>Mạng lưới đường liên xã, liên thôn đóng vai trò then chốt quyết định khả năng tiếp cận và giá trị sử dụng của từng thửa đất.</p>
+                    <ul class="area-list">
+                        <li><strong>Giao thông:</strong> Kết nối với Quốc lộ 1A và các tuyến đường huyện/tỉnh, thuận tiện di chuyển về trung tâm Quy Nhơn.</li>
+                        <li><strong>Hạ tầng cơ bản:</strong> Điện, nước và mạng cáp quang phục vụ sinh hoạt, học tập trực tuyến và quản trị địa chính.</li>
+                    </ul>
+					<img src="KinhTeMyCat.jfif" alt="Kinh tế và hạ tầng xã Mỹ Cát" class="area-photo" loading="lazy"
+     style="width: 90%; max-width: 520px; height: 220px; object-fit: cover; border-radius: 12px; margin: 12px auto 0; display: block; border: 1px solid #cbd5e1;"
+     onerror="this.style.display='none';">
+
+                </article>
+
+                <article class="area-card" data-cat="infra">
+                    <div class="area-card-head">
+                        <div class="area-ico" style="background:linear-gradient(135deg,#ec4899,#f43f5e);"><i class="fa-solid fa-school-flag"></i></div>
+                        <h4>5. Tiện ích dân sinh &amp; Dịch vụ</h4>
+                    </div>
+                    <p>Hệ thống dịch vụ công cộng tập trung quanh các cụm dân cư và trục giao thông chính.</p>
+                    <ul class="area-list">
+                        <li><strong>Giáo dục &amp; y tế:</strong> Trường Tiểu học &amp; THCS Mỹ Cát, trạm y tế xã và cơ sở khám chữa bệnh tuyến huyện.</li>
+                        <li><strong>Thương mại &amp; cộng đồng:</strong> Chợ địa phương, sân thể thao, không gian sinh hoạt chung.</li>
+                    </ul>
+                </article>
+
+                <article class="area-card" data-cat="planning">
+                    <div class="area-card-head">
+                        <div class="area-ico" style="background:linear-gradient(135deg,#06b6d4,#10b981);"><i class="fa-solid fa-seedling"></i></div>
+                        <h4>6. Định hướng quy hoạch &amp; Lưu ý giá đất</h4>
+                    </div>
+                    <p>Theo ảnh tham khảo, mặt bằng rao bán/ước lượng thường nêu <strong>đất nông nghiệp ~300.000–500.000 VNĐ/m²</strong> và <strong>đất thổ cư ~1,5–3 triệu VNĐ/m²</strong> (tùy vị trí), cùng các dự án như khu dân cư quy mô 5 ha hoặc nông nghiệp công nghệ cao.</p>
+                    <ul class="area-list">
+                        <li><strong>Tiềm năng:</strong> Chỉnh trang khu dân cư, phát triển nông nghiệp thích ứng biến đổi khí hậu và dịch vụ ven tuyến.</li>
+                        <li><strong>Lưu ý pháp lý:</strong> Số liệu giá thị trường và tên dự án từ cổng tin BĐS chỉ mang tính tham khảo, không thay thế bảng giá đất nhà nước và hồ sơ quy hoạch được duyệt.</li>
+                    </ul>
+                    <span class="tag-ref"><i class="fa-solid fa-shield-halved"></i> Khuyến nghị đối chiếu bản đồ quy hoạch &amp; văn bản pháp lý</span>
+                </article>
+            </div>
+        </section>
+
+        <!-- MỤC 4: CÂU HỎI THƯỜNG GẶP (FAQ) -->
+        <section id="faq" class="card">
+            <div class="card-header">
+                <div class="card-title">
+                    <div class="card-icon" style="background:linear-gradient(135deg,#f59e0b,#ec4899);"><i class="fa-solid fa-circle-question"></i></div>
+                    <h2>4. Câu hỏi Thường gặp về Xã Mỹ Cát (10 Câu hỏi Tham khảo)</h2>
+                </div>
+                <span class="status-badge ok" id="faqCountBadge">10 / 10 câu hỏi</span>
+            </div>
+
+            <div class="faq-toolbar">
+                <input type="text" id="faqSearch" class="input" style="max-width:360px;" placeholder="Tìm nhanh câu hỏi (VD: đường, giá đất, quy hoạch, trường)...">
+                <div style="display:flex; gap:8px;">
+                    <button type="button" class="btn btn-outline" id="btnExpandFaq"><i class="fa-solid fa-angles-down"></i> Mở tất cả</button>
+                    <button type="button" class="btn btn-outline" id="btnCollapseFaq"><i class="fa-solid fa-angles-up"></i> Thu gọn</button>
+                </div>
+            </div>
+
+            <div class="faq-list" id="faqList"></div>
+            </div>
+        </section>
+
+        <!-- MỤC 5: BÌNH LUẬN & GÓP Ý CỘNG ĐỒNG -->
+        <section id="binhluan" class="card">
+            <div class="card-header">
+                <div class="card-title">
+                    <div class="card-icon" style="background:linear-gradient(135deg,#10b981,#2563eb);"><i class="fa-solid fa-comments"></i></div>
+                    <h2>5. Bình luận &amp; Góp ý Dữ liệu Thửa đất</h2>
+                </div>
+                <span class="status-badge ok" id="commentCountBadge">0 bình luận</span>
+            </div>
+
+            <div class="comment-layout">
+                <form class="comment-form" id="commentForm">
+                    <div class="field">
+                        <label for="cmtName">Họ và tên *</label>
+                        <input type="text" id="cmtName" class="input" required placeholder="VD: Nguyễn Văn A">
+                    </div>
+                    <div class="row-2">
+                        <div class="field">
+                            <label for="cmtTopic">Chủ đề</label>
+                            <select id="cmtTopic" class="input">
+                                <option value="Thửa đất / Bản đồ">Thửa đất / Bản đồ</option>
+                                <option value="Quy hoạch & Giá đất">Quy hoạch &amp; Giá đất</option>
+                                <option value="Hạ tầng & Giao thông">Hạ tầng &amp; Giao thông</option>
+                                <option value="Góp ý hệ thống">Góp ý hệ thống</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="cmtRating">Đánh giá</label>
+                            <select id="cmtRating" class="input">
+                                <option value="5">5 sao</option>
+                                <option value="4">4 sao</option>
+                                <option value="3">3 sao</option>
+								<option value="2">2 sao</option>
+								<option value="1">1 sao</option>
+								<option value="0">0 sao</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="cmtParcel">Tờ / Thửa liên quan (tùy chọn)</label>
+                        <input type="text" id="cmtParcel" class="input" placeholder="VD: Tờ 14 - Thửa 37">
+                    </div>
+                    <div class="field">
+                        <label for="cmtText">Nội dung bình luận *</label>
+                        <textarea id="cmtText" class="input" rows="4" required placeholder="Nhập câu hỏi, phản hồi thuộc tính thửa đất hoặc góp ý..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-emerald"><i class="fa-solid fa-paper-plane"></i> Gửi bình luận</button>
+                </form>
+
+                <div>
+                    <div class="toolbar">
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;" id="cmtFilterBar">
+                            <button type="button" class="area-tab active" data-cmt-filter="all">Tất cả</button>
+                            <button type="button" class="area-tab" data-cmt-filter="Thửa đất / Bản đồ">Thửa đất</button>
+                            <button type="button" class="area-tab" data-cmt-filter="Quy hoạch & Giá đất">Quy hoạch &amp; Giá</button>
+                            <button type="button" class="area-tab" data-cmt-filter="Hạ tầng & Giao thông">Hạ tầng</button>
+                            <button type="button" class="area-tab" data-cmt-filter="Góp ý hệ thống">Góp ý</button>
+                        </div>
+                        <button type="button" class="btn btn-outline" id="btnExportComments"><i class="fa-solid fa-download"></i> Xuất JSON</button>
+                    </div>
+                    <div class="comment-list" id="commentList"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- MỤC 6: GIỚI THIỆU HỆ THỐNG & KIẾN TRÚC KỸ THUẬT -->
+        <section id="gioithieu" class="card">
+            <div class="card-header">
+                <div class="card-title">
+                    <div class="card-icon"><i class="fa-solid fa-book-open"></i></div>
+                    <h2>6. Giới thiệu Hệ thống &amp; Kiến trúc Kỹ thuật</h2>
+                </div>
+                <span class="status-badge ok">Thực hành 05/12 – 17/12/2026</span>
+            </div>
+
+            <div class="intro-grid">
+                <div id="tong-quan" style="scroll-margin-top: 90px;">
+                    <h3 class="sub-heading"><i class="fa-solid fa-bookmark"></i> Tổng quan đề tài</h3>
+                    <p style="font-size: 14px; margin-bottom: 10px;">
+                        <strong>1. Lý do chọn đề tài:</strong> Trong công tác quản lý đất đai truyền thống, việc tra cứu hồ sơ địa chính thường dựa trên bản đồ giấy hoặc các tệp rời rạc. Việc ứng dụng <strong>WebGIS</strong> giúp số hóa và trực quan hóa dữ liệu thửa đất xã Mỹ Cát lên trình duyệt.
+                    </p>
+                    <p style="font-size: 14px; margin-bottom: 6px;"><strong>2. Mục tiêu nghiên cứu:</strong></p>
+                    <ul style="padding-left: 20px; font-size: 13.5px; color: var(--muted); line-height: 1.75; margin-bottom: 12px;">
+                        <li>Chuẩn hóa dữ liệu không gian (<code>.shp</code>) và thuộc tính về hệ tọa độ <strong>WGS 84 (EPSG:4326)</strong>.</li>
+                        <li>Xây dựng CSDL không gian trên <strong>PostgreSQL/PostGIS</strong> và xuất bản qua <strong>GeoServer</strong>.</li>
+                        <li>Thiết kế cổng WebGIS tra cứu đa tiêu chí, biểu đồ thống kê tự động và chuyển đổi nền bản đồ.</li>
+                    </ul>
+                    <div class="notice">
+                        <i class="fa-solid fa-triangle-exclamation"></i> <strong>Lưu ý học thuật:</strong> Dữ liệu bản đồ số xã Mỹ Cát chỉ phục vụ học tập và thực hành, không thay thế hồ sơ địa chính pháp lý.
+                    </div>
+                </div>
+
+                <div id="kien-truc" class="tech-list" style="scroll-margin-top: 90px;">
+                    <h3 class="sub-heading" style="margin-bottom: 4px;"><i class="fa-solid fa-layer-group"></i> Kiến trúc PostGIS – GeoServer (3 Tầng)</h3>
+                    <div class="tech-card">
+                        <i class="fa-solid fa-database"></i>
+                        <div>
+                            <strong>Tầng 1 – Cơ sở dữ liệu (PostgreSQL 16 + PostGIS)</strong>
+                            <span>Quản trị tập trung hình học không gian (<code>geom</code>) và bảng <code>public.mycat</code> chuẩn <strong>EPSG:4326</strong>.</span>
+                        </div>
+                    </div>
+                    <div class="tech-card">
+                        <i class="fa-solid fa-server"></i>
+                        <div>
+                            <strong>Tầng 2 – Máy chủ bản đồ (GeoServer + QGIS .SLD)</strong>
+                            <span>Biên tập màu theo mục đích sử dụng đất trên <strong>QGIS</strong>, xuất <code>.sld</code> và cấp WMS/WFS.</span>
+                        </div>
+                    </div>
+                    <div class="tech-card">
+                        <i class="fa-solid fa-code"></i>
+                        <div>
+                            <strong>Tầng 3 – Giao diện người dùng (HTML5, CSS3, Leaflet &amp; Chart.js)</strong>
+                            <span>Hỗ trợ chế độ <strong>Offline (<code>mycat.js</code>)</strong> hoạt động ổn định cả khi mở trực tiếp qua <code>file:///</code>.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- MỤC 7: THÀNH VIÊN & CHẤM CÔNG -->
+        <section id="thanhvien" class="card">
+            <div class="card-header">
+                <div class="card-title"><div class="card-icon"><i class="fa-solid fa-users"></i></div><h2>7. Danh sách Thành viên &amp; Chấm công Nhóm</h2></div>
+                <span class="status-badge ok" id="autoSaveBadge"><i class="fa-solid fa-cloud-arrow-up"></i> Tự động lưu ngay khi chỉnh sửa</span>
+            </div>
+            <div class="toolbar">
+                <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                    <input type="text" id="memberSearch" class="input" style="width:230px;" placeholder="Tìm tên hoặc MSSV...">
+                    <span class="status-badge ok">Trung bình nhóm: <strong id="avgText" style="margin-left:4px;">100%</strong></span>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button type="button" class="btn btn-outline" id="btnReset"><i class="fa-solid fa-rotate-left"></i> Đặt lại 100%</button>
+                    <button type="button" class="btn btn-navy" id="btnSave"><i class="fa-solid fa-floppy-disk"></i> Lưu chấm công</button>
+                    <button type="button" class="btn btn-emerald" id="btnExport"><i class="fa-solid fa-file-csv"></i> Xuất CSV</button>
+                    <button type="button" class="btn btn-outline" id="btnExportJson"><i class="fa-solid fa-file-code"></i> Xuất JSON</button>
+                    <label class="btn btn-outline" id="importJsonLabel" style="cursor:pointer;">
+                        <i class="fa-solid fa-file-import"></i> Nhập JSON
+                        <input type="file" id="importJsonInput" accept="application/json,.json" style="display:none;">
+                    </label>
+                </div>
+            </div>
+            <div class="table-wrap">
+                <table class="main-table">
+                    <thead>
+                        <tr>
+                            <th style="width:52px; text-align:center;">STT</th>
+                            <th>Họ và tên</th>
+                            <th style="width:120px; text-align:center;">MSSV</th>
+                            <th>Nhiệm vụ phân công</th>
+                            <th style="width:195px;">% Đóng góp</th>
+                            <th style="width:230px;">Đánh giá / Nhận xét (Nhóm trưởng)</th>
+                            <th style="width:120px; text-align:center;">Xếp loại</th>
+                        </tr>
+                    </thead>
+                    <tbody id="membersBody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- MỤC 8: LIÊN HỆ -->
+        <section id="lienhe" class="card">
+            <div class="card-header">
+                <div class="card-title"><div class="card-icon"><i class="fa-solid fa-headset"></i></div><h2>8. Thông tin Liên hệ &amp; Hỗ trợ</h2></div>
+                <span class="status-badge ok">Lớp K46B</span>
+            </div>
+            <div class="contact-grid">
+                <div class="c-box"><i class="fa-solid fa-building-columns"></i><h4>Đơn vị học thuật</h4><p>Lớp Quản lý đất đai 46B — Khoa Khoa học Tự nhiên, Trường Đại học Quy Nhơn.</p></div>
+                <div class="c-box"><i class="fa-solid fa-user-tie"></i><h4>Trưởng nhóm phụ trách</h4><p><strong>Nguyễn Dương Trọng</strong> (MSSV: 4652030124)<br>Email: <code>trong4652030124@st.qnu.edu.vn</code></p></div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="footer-brand">
+            <img src="logo-qnu.jpg" alt="QNU Logo">
+            <strong>Hệ thống WebGIS Thông minh — Xã Mỹ Cát</strong>
+        </div>
+        <p style="font-size:12.5px; color:#94a3b8;">Lớp Quản lý đất đai 46B • Khoa Khoa học Tự nhiên • &copy; 2026 Trường Đại học Quy Nhơn</p>
+    </footer>
+
+    <div class="toast" id="toast"><i class="fa-solid fa-circle-check"></i> <span id="toastMsg">Đã lưu!</span></div>
+
+    <script>
+        // ================= BỘ LỌC CHỦ ĐỀ TỔNG QUAN XÃ MỸ CÁT =================
+        document.querySelectorAll('.area-tab[data-area]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const cat = btn.dataset.area;
+                document.querySelectorAll('.area-tab[data-area]').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                document.querySelectorAll('#areaGrid .area-card').forEach(card => {
+                    card.style.display = (cat === 'all' || card.dataset.cat === cat) ? '' : 'none';
+                });
+            });
+        });
+
+        // ================= MAP SETUP (LINK GỐC WMS + WFS + LEAFLET/OFFLINE) =================
+        const DEFAULT_GEOSERVER_BASE = 'http://localhost:8080';
+        const urlParams = new URLSearchParams(window.location.search);
+        let geoserverBase = (
+            urlParams.get('gs') ||
+            (() => { try { return localStorage.getItem('webgis_geoserver_base'); } catch (_) { return null; } })() ||
+            DEFAULT_GEOSERVER_BASE
+        ).replace(/\/+$/, '');
+        const LAYER_NAME = 'MyCat123:MyCat';
+
+        function buildWmsUrl(base) {
+            const clean = String(base || DEFAULT_GEOSERVER_BASE).replace(/\/+$/, '');
+            return `${clean}/geoserver/MyCat123/wms?service=WMS&version=1.1.0&request=GetMap&layers=MyCat123%3AMyCat&bbox=109.11049856292448%2C14.125564622837976%2C109.17580209545697%2C14.162378301475073&width=768&height=432&srs=EPSG%3A4326&styles=&format=application/openlayers`;
+        }
+        function getWmsEndpoint(base) {
+            return `${String(base || DEFAULT_GEOSERVER_BASE).replace(/\/+$/, '')}/geoserver/MyCat123/wms`;
+        }
+        function getWfsEndpoint(base) {
+            return `${String(base || DEFAULT_GEOSERVER_BASE).replace(/\/+$/, '')}/geoserver/MyCat123/ows`;
+        }
+
+        const initialBounds = [
+            [14.125564622837976, 109.11049856292448],
+            [14.162378301475073, 109.17580209545697]
+        ];
+
+        const canvasRenderer = L.canvas({ padding: 0.5 });
+        const map = L.map('mapFrame', { renderer: canvasRenderer, maxZoom: 22 }).fitBounds(initialBounds);
+
+        let FIELDS = { to: 'SHBANDO', thua: 'SHTHUA', loai: 'KH2003', dt: 'DIENTICH', chu: null };
+        const OFFLINE_MODE = Boolean(window.MYCAT_DATA && Array.isArray(window.MYCAT_DATA.features) && window.MYCAT_DATA.features.length > 0);
+        let offlineLayer = null;
+        let myCatWMS = null;
+        let landChartInstance = null;
+        let currentOpacity = 0.74;
+        let selectedSummary = '';
+        const currentFeatures = OFFLINE_MODE ? window.MYCAT_DATA.features : [];
+
+        function escapeHtml(str) {
+            return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = msg;
+            t.classList.add('show');
+            clearTimeout(showToast._timer);
+            showToast._timer = setTimeout(() => t.classList.remove('show'), 2600);
+        }
+
+        function downloadBlob(content, mime, filename) {
+            const url = URL.createObjectURL(new Blob([content], { type: mime }));
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        // ================= HỆ THỐNG LOẠI BẢN ĐỒ =================
+        const BLANK_TILE = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+        const BlankLayer = L.GridLayer.extend({
+            createTile: function () {
+                const tile = document.createElement('canvas');
+                const size = this.getTileSize();
+                tile.width = size.x; tile.height = size.y;
+                const ctx = tile.getContext('2d');
+                const isDark = document.body.getAttribute('data-theme') === 'dark';
+                ctx.fillStyle = isDark ? '#0b1528' : '#f8fafc';
+                ctx.fillRect(0, 0, size.x, size.y);
+                ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(148, 163, 184, 0.25)';
+                ctx.strokeRect(0, 0, size.x, size.y);
+                return tile;
+            }
+        });
+
+        const baseLayersMap = {
+            osm: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 22, maxNativeZoom: 19, attribution: '&copy; OpenStreetMap', errorTileUrl: BLANK_TILE }),
+            esri: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 22, maxNativeZoom: 18, attribution: '&copy; Esri', errorTileUrl: BLANK_TILE }),
+            googleSat: L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', { maxZoom: 22, maxNativeZoom: 20, attribution: '&copy; Google', errorTileUrl: BLANK_TILE }),
+            googleTerrain: L.tileLayer('https://mt1.google.com/vt/lyrs=p&x={x}&y={y}&z={z}', { maxZoom: 22, maxNativeZoom: 18, attribution: '&copy; Google Terrain', errorTileUrl: BLANK_TILE }),
+            topo: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom: 22, maxNativeZoom: 17, attribution: '&copy; OpenTopoMap', errorTileUrl: BLANK_TILE }),
+            grid: new BlankLayer({ maxZoom: 22 })
+        };
+
+        Object.entries(baseLayersMap).forEach(([key, layer]) => {
+            if (key === 'grid' || typeof layer.on !== 'function') return;
+            layer.on('tileerror', (e) => {
+                if (e.tile) { e.tile.src = BLANK_TILE; e.tile.style.opacity = '0'; }
+            });
+        });
+
+        let activeBaseKey = 'esri';
+        baseLayersMap[activeBaseKey].addTo(map);
+
+        function setBaseMap(key, labelText) {
+            if (!baseLayersMap[key]) return;
+            if (activeBaseKey && baseLayersMap[activeBaseKey] && map.hasLayer(baseLayersMap[activeBaseKey])) {
+                map.removeLayer(baseLayersMap[activeBaseKey]);
+            }
+            activeBaseKey = key;
+            baseLayersMap[key].addTo(map);
+            baseLayersMap[key].bringToBack();
+            document.querySelectorAll('#layerSwitcher .ls-item[data-base]').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.base === key);
+            });
+            if (labelText) showToast(`Đã chuyển nền: ${labelText}`);
+        }
+
+        document.querySelectorAll('#layerSwitcher .ls-item[data-base]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (isOriginalIframeMode) return showToast('Hãy chuyển về chế độ Leaflet / Offline để đổi nền!');
+                setBaseMap(btn.dataset.base, btn.textContent.trim());
+            });
+        });
+
+        const switcherEl = document.getElementById('layerSwitcher');
+        const lsHeaderBtn = document.getElementById('lsHeaderBtn');
+        lsHeaderBtn.addEventListener('click', () => {
+            const collapsed = switcherEl.classList.toggle('collapsed');
+            lsHeaderBtn.setAttribute('aria-expanded', String(!collapsed));
+        });
+        document.getElementById('btnToggleSwitcher').addEventListener('click', () => {
+            const isHidden = switcherEl.style.display === 'none';
+            switcherEl.style.display = isHidden ? 'block' : 'none';
+            if (isHidden) switcherEl.classList.remove('collapsed');
+        });
+        L.DomEvent.disableClickPropagation(switcherEl);
+        L.DomEvent.disableScrollPropagation(switcherEl);
+
+        // ================= DARK / LIGHT MODE (LƯU LOCALSTORAGE) =================
+        const THEME_KEY = 'webgis_mycat_theme';
+        const themeToggle = document.getElementById('themeToggle');
+        function applyTheme(mode) {
+            document.body.setAttribute('data-theme', mode);
+            themeToggle.innerHTML = mode === 'dark' ? '<i class="fa-solid fa-sun"></i>' : '<i class="fa-solid fa-moon"></i>';
+            try { localStorage.setItem(THEME_KEY, mode); } catch (_) {}
+            if (baseLayersMap.grid.redraw) baseLayersMap.grid.redraw();
+            if (currentFeatures.length) buildDashboard(currentFeatures);
+        }
+        applyTheme((() => { try { return localStorage.getItem(THEME_KEY); } catch (_) { return null; } })() || 'light');
+        themeToggle.addEventListener('click', () => {
+            applyTheme(document.body.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+        });
+
+        // ================= IFRAME WMS GỐC =================
+        let isOriginalIframeMode = false;
+        const mapFrameEl = document.getElementById('mapFrame');
+        const wmsIframeEl = document.getElementById('wmsOriginalIframe');
+        const btnWmsIframeMode = document.getElementById('btnWmsIframeMode');
+        const geoLinkEl = document.getElementById('geoserverOriginalLink');
+
+        function syncGeoServerBase() {
+            geoserverBase = String(geoserverBase || DEFAULT_GEOSERVER_BASE).replace(/\/+$/, '');
+            if (geoLinkEl) geoLinkEl.href = buildWmsUrl(geoserverBase);
+        }
+        window.setGeoServerBase = function (newBase) {
+            geoserverBase = String(newBase || DEFAULT_GEOSERVER_BASE).replace(/\/+$/, '');
+            try { localStorage.setItem('webgis_geoserver_base', geoserverBase); } catch (_) {}
+            syncGeoServerBase();
+            if (myCatWMS && typeof myCatWMS.setUrl === 'function') myCatWMS.setUrl(getWmsEndpoint(geoserverBase));
+            showToast(`Đã cập nhật GeoServer: ${geoserverBase}`);
+        };
+        syncGeoServerBase();
+
+        function switchToOfflineMap(reason) {
+            isOriginalIframeMode = false;
+            wmsIframeEl.style.display = 'none';
+            mapFrameEl.style.display = 'block';
+            switcherEl.style.display = 'block';
+            setTimeout(() => map.invalidateSize(), 60);
+            btnWmsIframeMode.innerHTML = '<i class="fa-solid fa-window-restore"></i> Chế độ: Link gốc WMS';
+            document.getElementById('mapModeLabel').textContent = OFFLINE_MODE ? 'Offline (mycat.js) • EPSG:4326' : 'MyCat123:MyCat • EPSG:4326';
+            if (reason) showToast(reason);
+        }
+
+        async function isGeoServerReachable(base, timeoutMs = 1800) {
+            const clean = String(base || DEFAULT_GEOSERVER_BASE).replace(/\/+$/, '');
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+            try {
+                await fetch(`${clean}/geoserver/web/`, { mode: 'no-cors', signal: ctrl.signal });
+                return true;
+            } catch (_) {
+                return false;
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        wmsIframeEl.addEventListener('error', () => switchToOfflineMap('Không kết nối được GeoServer iframe — đã quay về Offline.'));
+        btnWmsIframeMode.addEventListener('click', async () => {
+            if (isOriginalIframeMode) return switchToOfflineMap();
+            syncGeoServerBase();
+            const reachable = await isGeoServerReachable(geoserverBase);
+            if (!reachable) return switchToOfflineMap(`GeoServer chưa bật tại ${geoserverBase} — đang giữ bản đồ Offline.`);
+            isOriginalIframeMode = true;
+            mapFrameEl.style.display = 'none';
+            switcherEl.style.display = 'none';
+            wmsIframeEl.style.display = 'block';
+            wmsIframeEl.src = buildWmsUrl(geoserverBase);
+            btnWmsIframeMode.innerHTML = '<i class="fa-solid fa-map"></i> Chế độ: Leaflet / Offline';
+            document.getElementById('mapModeLabel').textContent = `OpenLayers WMS (${geoserverBase}) • EPSG:4326`;
+        });
+
+        // ================= LỚP DỮ LIỆU & PANEL THỬA ĐANG CHỌN =================
+        const highlightLayer = L.geoJSON(null, {
+            renderer: canvasRenderer,
+            style: { color: '#ef4444', weight: 3.5, fillColor: '#fde047', fillOpacity: 0.6 },
+            pointToLayer: (f, latlng) => L.circleMarker(latlng, { radius: 8, color: '#ef4444', fillColor: '#fde047', fillOpacity: 0.85 })
+        }).addTo(map);
+
+        function landColor(code) {
+            const v = String(code ?? '').toUpperCase();
+            if (v.includes('ONT') || v === '39') return '#f472b6';
+            if (v.includes('LUC')) return '#fde047';
+            if (v.includes('BHK')) return '#fef08a';
+            if (v.includes('CLN')) return '#fdba74';
+            if (v.includes('RSX') || v.includes('RPH')) return '#4ade80';
+            if (v.includes('DGT')) return '#fb923c';
+            if (v.includes('SON') || v.includes('DTL') || v.includes('MNC')) return '#38bdf8';
+            return '#94a3b8';
+        }
+
+        function getLayerLatLng(layer) {
+            if (typeof layer.getBounds === 'function') return layer.getBounds().getCenter();
+            if (typeof layer.getLatLng === 'function') return layer.getLatLng();
+            return map.getCenter();
+        }
+
+        function buildAttrTable(props = {}) {
+            const to = props[FIELDS.to] ?? props.SHBANDO ?? '—';
+            const thua = props[FIELDS.thua] ?? props.SHTHUA ?? '—';
+            const rows = Object.entries(props)
+                .filter(([k]) => k.toLowerCase() !== 'bbox')
+                .map(([k, v]) => `<tr><th>${escapeHtml(k)}</th><td>${v === null || v === undefined ? '' : escapeHtml(v)}</td></tr>`)
+                .join('');
+            return `<div class="attr-title">Tờ ${escapeHtml(to)} – Thửa ${escapeHtml(thua)}</div><table class="attr-table">${rows}</table>`;
+        }
+
+        function setSelectedPanel(props = {}, latlng = null) {
+            const to = props[FIELDS.to] ?? props.SHBANDO ?? '—';
+            const thua = props[FIELDS.thua] ?? props.SHTHUA ?? '—';
+            const loai = props.KH2003 ?? props.KHLOAIDAT ?? props.MALOAIDAT ?? '—';
+            const dt = props[FIELDS.dt] ?? props.DIENTICH ?? '—';
+            const coordText = latlng ? `${latlng.lat.toFixed(5)}, ${latlng.lng.toFixed(5)}` : '—';
+            document.getElementById('selToThua').textContent = `${to} / ${thua}`;
+            document.getElementById('selLoai').textContent = loai;
+            document.getElementById('selDt').textContent = dt === '—' ? '—' : `${dt} m²`;
+            document.getElementById('selCoord').textContent = coordText;
+            selectedSummary = `Xã Mỹ Cát - Tờ ${to}, Thửa ${thua}, Loại đất ${loai}, Diện tích ${dt} m², Tọa độ ${coordText}`;
+        }
+
+        async function copySelectedParcel() {
+            if (!selectedSummary) return showToast('Chưa chọn thửa đất nào.');
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(selectedSummary);
+                    showToast('Đã sao chép thông tin thửa đất!');
+                    return;
+                }
+            } catch (_) {}
+            showToast('Không thể tự động sao chép trên trình duyệt này.');
+        }
+
+        function detectKeysFromProps(props) {
+            if (!props) return;
+            const keys = Object.keys(props);
+            const findKey = (list) => keys.find(k => list.includes(k.toLowerCase()));
+            FIELDS.to = findKey(['shbando', 'soto', 'so_to', 'tobando', 'to']) || FIELDS.to;
+            FIELDS.thua = findKey(['shthua', 'sothua', 'so_thua', 'thua']) || FIELDS.thua;
+            FIELDS.loai = findKey(['kh2003', 'khloaidat', 'loaidat', 'mdsd', 'maloaidat']) || FIELDS.loai;
+            FIELDS.dt = findKey(['dientich', 'dien_tich', 'dt', 'area']) || FIELDS.dt;
+            FIELDS.chu = findKey(['tenchu', 'ten_chu', 'chusd', 'chusudung', 'hoten', 'chu']) || null;
+        }
+
+        function buildDashboard(features) {
+            const counts = {};
+            let totalArea = 0;
+            features.forEach(f => {
+                const p = f.properties || {};
+                const code = String(p.KH2003 ?? p.KHLOAIDAT ?? p.MALOAIDAT ?? 'Khác').toUpperCase();
+                counts[code] = (counts[code] || 0) + 1;
+                totalArea += Number(p.DIENTICH ?? p[FIELDS.dt] ?? 0);
+            });
+            const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+            const top6 = sorted.slice(0, 6);
+            const others = sorted.slice(6).reduce((s, x) => s + x[1], 0);
+            const labels = top6.map(x => x[0]).concat(others > 0 ? ['Khác'] : []);
+            const values = top6.map(x => x[1]).concat(others > 0 ? [others] : []);
+
+            document.getElementById('statTotalParcels').textContent = features.length.toLocaleString('vi-VN');
+            document.getElementById('statTotalArea').textContent = (totalArea / 10000).toFixed(1) + ' ha';
+            document.getElementById('statLandTypes').textContent = sorted.length;
+            document.getElementById('statTopLand').textContent = sorted[0] ? sorted[0][0] : '—';
+
+            const isDark = document.body.getAttribute('data-theme') === 'dark';
+            const ctx = document.getElementById('landChart').getContext('2d');
+            if (landChartInstance) landChartInstance.destroy();
+            landChartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels,
+                    datasets: [{
+                        data: values,
+                        backgroundColor: ['#f472b6', '#fde047', '#0ea5e9', '#10b981', '#8b5cf6', '#fb923c', '#94a3b8'],
+                        borderWidth: 2,
+                        borderColor: isDark ? '#111c32' : '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    onClick: (_, elements) => {
+                        if (!elements.length || !OFFLINE_MODE) return;
+                        const code = labels[elements[0].index];
+                        if (code === 'Khác') return;
+                        const found = window.MYCAT_DATA.features.filter(f => {
+                            const p = f.properties || {};
+                            return String(p.KH2003 ?? p.KHLOAIDAT ?? p.MALOAIDAT ?? '').toUpperCase() === code;
+                        });
+                        renderResults(found, `Biểu đồ: ${code}`);
+                        document.getElementById('webgis').scrollIntoView({ behavior: 'smooth' });
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: {
+                                color: isDark ? '#f1f5f9' : '#0f172a',
+                                font: { family: 'Be Vietnam Pro', weight: '600' }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        const badge = document.getElementById('wfsStatus');
+        if (OFFLINE_MODE) {
+            detectKeysFromProps(window.MYCAT_DATA.features[0]?.properties);
+            offlineLayer = L.geoJSON(window.MYCAT_DATA, {
+                renderer: canvasRenderer,
+                style: f => ({
+                    color: '#334155', weight: 0.7,
+                    fillColor: landColor((f.properties || {}).KH2003 ?? (f.properties || {}).KHLOAIDAT ?? (f.properties || {}).MALOAIDAT),
+                    fillOpacity: currentOpacity
+                }),
+                onEachFeature: (f, layer) => {
+                    layer.on('click', () => {
+                        const center = getLayerLatLng(layer);
+                        highlightLayer.clearLayers();
+                        highlightLayer.addData(f);
+                        setSelectedPanel(f.properties || {}, center);
+                        L.popup({ maxWidth: 340 }).setLatLng(center).setContent(buildAttrTable(f.properties || {})).openOn(map);
+                    });
+                }
+            }).addTo(map);
+            if (offlineLayer.getBounds().isValid()) map.fitBounds(offlineLayer.getBounds());
+            badge.className = 'status-badge ok';
+            badge.innerHTML = `<i class="fa-solid fa-circle-check"></i> Chế độ Offline: ${window.MYCAT_DATA.features.length} thửa`;
+            document.getElementById('mapModeLabel').textContent = 'Offline (mycat.js) • EPSG:4326';
+            buildDashboard(window.MYCAT_DATA.features);
+        } else {
+            myCatWMS = L.tileLayer.wms(getWmsEndpoint(geoserverBase), {
+                layers: LAYER_NAME, format: 'image/png', transparent: true, version: '1.1.0', opacity: currentOpacity, maxZoom: 22
+            }).addTo(map);
+            badge.className = 'status-badge warn';
+            badge.innerHTML = `<i class="fa-solid fa-globe"></i> GeoServer WMS • Bấm bản đồ để GetFeatureInfo`;
+            document.getElementById('dashBadge').className = 'status-badge warn';
+            document.getElementById('dashBadge').innerHTML = `<i class="fa-solid fa-circle-info"></i> Chờ mycat.js hoặc WFS`;
+
+            map.on('click', async (e) => {
+                if (isOriginalIframeMode || !map.hasLayer(myCatWMS)) return;
+                const size = map.getSize();
+                const bounds = map.getBounds();
+                const bbox = `${bounds.getWest()},${bounds.getSouth()},${bounds.getEast()},${bounds.getNorth()}`;
+                const pt = map.latLngToContainerPoint(e.latlng);
+                const url = `${getWmsEndpoint(geoserverBase)}?service=WMS&version=1.1.1&request=GetFeatureInfo&layers=${encodeURIComponent(LAYER_NAME)}&query_layers=${encodeURIComponent(LAYER_NAME)}&styles=&bbox=${bbox}&srs=EPSG:4326&feature_count=1&x=${Math.round(pt.x)}&y=${Math.round(pt.y)}&width=${size.x}&height=${size.y}&info_format=application/json`;
+                try {
+                    const res = await fetch(url);
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    const feat = data.features && data.features[0];
+                    if (feat) {
+                        detectKeysFromProps(feat.properties);
+                        highlightLayer.clearLayers();
+                        if (feat.geometry) highlightLayer.addData(feat);
+                        setSelectedPanel(feat.properties || {}, e.latlng);
+                        L.popup({ maxWidth: 340 }).setLatLng(e.latlng).setContent(buildAttrTable(feat.properties || {})).openOn(map);
+                    }
+                } catch (_) {}
+            });
+        }
+
+        document.getElementById('toggleParcelLayer').addEventListener('change', (e) => {
+            const activeOverlay = offlineLayer || myCatWMS;
+            if (!activeOverlay) return;
+            if (e.target.checked) { activeOverlay.addTo(map); highlightLayer.addTo(map); }
+            else { map.removeLayer(activeOverlay); map.removeLayer(highlightLayer); }
+        });
+
+        document.getElementById('opacityRange').addEventListener('input', (e) => {
+            const pct = Number(e.target.value);
+            currentOpacity = pct / 100;
+            document.getElementById('opacityVal').textContent = `${pct}%`;
+            if (offlineLayer) offlineLayer.setStyle({ fillOpacity: currentOpacity });
+            if (myCatWMS) myCatWMS.setOpacity(currentOpacity);
+        });
+
+        document.querySelectorAll('.tab-btn[data-tab]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn[data-tab]').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+                btn.classList.add('active');
+                document.getElementById(btn.dataset.tab).classList.add('active');
+            });
+        });
+
+        document.getElementById('btnFull').addEventListener('click', () => {
+            const el = document.getElementById('mapShell');
+            if (document.fullscreenElement) document.exitFullscreen?.();
+            else if (el.requestFullscreen) el.requestFullscreen();
+        });
+        document.addEventListener('fullscreenchange', () => setTimeout(() => map.invalidateSize(), 120));
+
+        function renderResults(features, desc) {
+            const msg = document.getElementById('searchMsg');
+            const list = document.getElementById('resultsList');
+            highlightLayer.clearLayers();
+            list.innerHTML = '';
+
+            if (features && features.length > 0) {
+                const slice = features.slice(0, 50);
+                highlightLayer.addData({ type: 'FeatureCollection', features: slice });
+                const hlBounds = highlightLayer.getBounds();
+                if (hlBounds.isValid()) map.fitBounds(hlBounds, { padding: [40, 40], maxZoom: 19 });
+                msg.innerHTML = `<i class="fa-solid fa-circle-check" style="color:var(--emerald-dark);"></i> Tìm thấy <strong>${features.length}</strong> thửa (${escapeHtml(desc)}).`;
+
+                slice.forEach(f => {
+                    const p = f.properties || {};
+                    const to = p[FIELDS.to] ?? p.SHBANDO ?? '—';
+                    const thua = p[FIELDS.thua] ?? p.SHTHUA ?? '—';
+                    const loai = p.KH2003 ?? p.KHLOAIDAT ?? p.MALOAIDAT ?? '—';
+                    const dt = p[FIELDS.dt] ?? p.DIENTICH ?? '—';
+                    const div = document.createElement('div');
+                    div.className = 'res-item';
+                    div.innerHTML = `<div class="res-item-top"><span>Tờ ${escapeHtml(to)} – Thửa ${escapeHtml(thua)}</span><span class="badge-land">${escapeHtml(loai)}</span></div><div style="color:var(--muted);">${escapeHtml(dt)} m²</div>`;
+                    div.onclick = () => {
+                        const lyr = L.geoJSON(f);
+                        const b = lyr.getBounds();
+                        if (b.isValid()) {
+                            const center = b.getCenter();
+                            map.fitBounds(b, { maxZoom: 20 });
+                            setSelectedPanel(p, center);
+                            L.popup({ maxWidth: 340 }).setLatLng(center).setContent(buildAttrTable(p)).openOn(map);
+                        }
+                    };
+                    list.appendChild(div);
+                });
+                list.classList.add('show');
+            } else {
+                list.classList.remove('show');
+                msg.innerHTML = `Không tìm thấy thửa phù hợp với <strong>${escapeHtml(desc)}</strong>.`;
+            }
+        }
+
+        const esc = s => String(s).replace(/'/g, "''").trim();
+
+        async function queryWfsCql(cql, desc) {
+            syncGeoServerBase();
+            const url = `${getWfsEndpoint(geoserverBase)}?service=WFS&version=1.0.0&request=GetFeature&typeName=${encodeURIComponent(LAYER_NAME)}&outputFormat=application/json&CQL_FILTER=${encodeURIComponent(cql)}&maxFeatures=50`;
+            try {
+                const res = await fetch(url);
+                if (!res.ok) throw new Error('WFS HTTP ' + res.status);
+                const data = await res.json();
+                const feats = data.features || [];
+                if (feats[0]?.properties) detectKeysFromProps(feats[0].properties);
+                return renderResults(feats, desc);
+            } catch (_) {
+                showToast('Không kết nối được GeoServer WFS (kiểm tra CORS / mycat.js).');
+            }
+        }
+
+        function searchDiaChinh() {
+            const to = document.getElementById('qTo').value.trim();
+            const thua = document.getElementById('qThua').value.trim();
+            if (!to && !thua) return showToast('Vui lòng nhập số tờ hoặc số thửa!');
+            const desc = `Tờ ${to || '*'} – Thửa ${thua || '*'}`;
+            if (OFFLINE_MODE) {
+                const found = window.MYCAT_DATA.features.filter(f => {
+                    const p = f.properties || {};
+                    return (!to || String(p.SHBANDO) === to) && (!thua || String(p.SHTHUA) === thua);
+                });
+                return renderResults(found, desc);
+            }
+            const parts = [];
+            if (to) parts.push(`${FIELDS.to}=${Number(to)}`);
+            if (thua) parts.push(`${FIELDS.thua}=${Number(thua)}`);
+            return queryWfsCql(parts.join(' AND '), desc);
+        }
+
+        function searchChu() {
+            const name = esc(document.getElementById('qTenChu').value);
+            if (!name) return showToast('Vui lòng nhập tên chủ sử dụng!');
+            if (OFFLINE_MODE) {
+                if (!FIELDS.chu) {
+                    document.getElementById('searchMsg').innerHTML = `<i class="fa-solid fa-circle-info" style="color:var(--amber);"></i> Lớp <code>MyCat123:MyCat</code> hiện chưa có cột tên chủ sử dụng đất.`;
+                    return;
+                }
+                const found = window.MYCAT_DATA.features.filter(f => String((f.properties || {})[FIELDS.chu] ?? '').toLowerCase().includes(name.toLowerCase()));
+                return renderResults(found, `Chủ "${name}"`);
+            }
+            return queryWfsCql(`strToLowerCase(${FIELDS.chu || 'TENCHU'}) LIKE '%${name.toLowerCase()}%'`, `Chủ "${name}"`);
+        }
+
+        function searchLoaiDat() {
+            const code = esc(document.getElementById('qLoaiInp').value).toLowerCase();
+            if (!code) return showToast('Vui lòng nhập mã hoặc ký hiệu loại đất!');
+            const desc = `Loại đất "${code.toUpperCase()}"`;
+            if (OFFLINE_MODE) {
+                const found = window.MYCAT_DATA.features.filter(f => {
+                    const p = f.properties || {};
+                    return String(p.KH2003 ?? '').toLowerCase().includes(code) ||
+                           String(p.KHLOAIDAT ?? '').toLowerCase().includes(code) ||
+                           String(p.MALOAIDAT ?? '').toLowerCase().includes(code);
+                });
+                return renderResults(found, desc);
+            }
+            return queryWfsCql(`strToLowerCase(${FIELDS.loai}) LIKE '%${code}%'`, desc);
+        }
+
+        function searchFree() {
+            const q = esc(document.getElementById('qFree').value).toLowerCase();
+            if (!q) return resetSearch();
+            const desc = `Từ khóa "${q}"`;
+            if (OFFLINE_MODE) {
+                const found = window.MYCAT_DATA.features.filter(f => {
+                    const p = f.properties || {};
+                    return String(p.SHBANDO ?? '').includes(q) || String(p.SHTHUA ?? '').includes(q) || String(p.KH2003 ?? '').toLowerCase().includes(q) || String(p.MALOAIDAT ?? '').toLowerCase().includes(q);
+                });
+                return renderResults(found, desc);
+            }
+            return queryWfsCql(`strToLowerCase(${FIELDS.loai}) LIKE '%${q}%'`, desc);
+        }
+
+        function searchNangCao() {
+            const to = document.getElementById('advTo').value.trim();
+            const min = document.getElementById('advMin').value.trim();
+            const dat = esc(document.getElementById('advDat').value).toLowerCase();
+            if (!to && !min && !dat) return showToast('Vui lòng nhập ít nhất 1 điều kiện!');
+            const desc = 'Tìm kiếm nâng cao';
+            if (OFFLINE_MODE) {
+                const found = window.MYCAT_DATA.features.filter(f => {
+                    const p = f.properties || {};
+                    const matchDat = !dat || String(p.KH2003 ?? '').toLowerCase().includes(dat) || String(p.KHLOAIDAT ?? '').toLowerCase().includes(dat) || String(p.MALOAIDAT ?? '').toLowerCase().includes(dat);
+                    return (!to || String(p.SHBANDO ?? '') === to) && (!min || Number(p.DIENTICH ?? 0) >= Number(min)) && matchDat;
+                });
+                return renderResults(found, desc);
+            }
+            const parts = [];
+            if (to) parts.push(`${FIELDS.to}=${Number(to)}`);
+            if (min) parts.push(`${FIELDS.dt}>=${Number(min)}`);
+            if (dat) parts.push(`strToLowerCase(${FIELDS.loai}) LIKE '%${dat}%'`);
+            return queryWfsCql(parts.join(' AND '), desc);
+        }
+
+        function resetSearch() {
+            highlightLayer.clearLayers();
+            if (offlineLayer && offlineLayer.getBounds().isValid()) map.fitBounds(offlineLayer.getBounds());
+            else map.fitBounds(initialBounds);
+            document.getElementById('resultsList').classList.remove('show');
+            document.querySelectorAll('.gis-sidebar .tab-pane input').forEach(el => el.value = '');
+            document.getElementById('searchMsg').innerHTML = `<i class="fa-solid fa-hand-pointer" style="color:var(--primary);"></i> Bấm trực tiếp vào bất kỳ thửa đất nào trên bản đồ hoặc lát cắt biểu đồ để xem thuộc tính.`;
+        }
+
+        // ================= FAQ XÃ MỸ CÁT (10 CÂU HỎI THAM KHẢO) =================
+        const FAQ_DATA = [
+            { q: '1. Xã Mỹ Cát nằm ở đâu trong huyện Phù Mỹ, Bình Định?', a: 'Nằm ở phía đông/đông nam huyện Phù Mỹ (cũ), giáp các xã lân cận như Mỹ Thành, Mỹ Châu; cách trung tâm huyện khoảng 10 km (theo nguồn tham khảo) và thuận tiện kết nối Quốc lộ 1A, địa hình giao thoa giữa đồng bằng sản xuất và không gian ven biển.' },
+            { q: '2. Các tuyến đường chính tại xã Mỹ Cát gồm những tuyến nào?', a: '<ul><li><strong>Đường liên xã Mỹ Cát – Mỹ Thọ / trung tâm huyện:</strong> Kết nối trực tiếp khu dân cư và vùng sản xuất.</li><li><strong>Tuyến tỉnh / trục kết nối (VD: ĐT.639 tham khảo):</strong> Hỗ trợ di chuyển về Quốc lộ 1A, Quy Nhơn hoặc Tuy Hòa.</li><li><strong>Đường nội thôn:</strong> Phần lớn đã được bê tông hóa phục vụ dân sinh và vận chuyển nông sản.</li></ul>' },
+            { q: '3. Đặc điểm dân cư và cuộc sống ở xã Mỹ Cát như thế nào?', a: 'Mật độ dân cư vừa phải, sinh kế chính gắn với nông nghiệp, chăn nuôi, tiểu thủ công nghiệp và dịch vụ nhỏ; cộng đồng yên bình, các tiện ích cơ bản đáp ứng nhu cầu sinh hoạt hằng ngày.' },
+            { q: '4. Tình hình bất động sản tại xã Mỹ Cát hiện nay ra sao?', a: '<ul><li><strong>Đất nông nghiệp:</strong> Phù hợp canh tác, đầu tư dài hạn.</li><li><strong>Đất thổ cư:</strong> Tập trung quanh khu dân cư hiện hữu và trục đường liên thôn.</li><li><strong>Đất dự án / quy hoạch:</strong> Cần kiểm tra rõ ranh giới thửa đất và tình trạng pháp lý trước khi giao dịch.</li></ul>' },
+            { q: '5. Quy hoạch tại xã Mỹ Cát có gì đáng chú ý?', a: 'Trọng tâm thường xoay quanh mở rộng đường giao thông nông thôn, nâng cấp điện – nước, xây dựng khu dân cư chỉnh trang và phát triển nông nghiệp phù hợp điều kiện địa phương.' },
+            { q: '6. Có những tiện ích nào nổi bật ở xã Mỹ Cát?', a: 'Gồm trường mầm non, tiểu học, THCS, trạm y tế xã phục vụ khám chữa bệnh cơ bản, chợ địa phương và không gian sinh hoạt cộng đồng.' },
+            { q: '7. Giá đất tại xã Mỹ Cát tham khảo hiện nay như thế nào?', a: 'Theo ảnh tham khảo: đất nông nghiệp khoảng <strong>200.000 – 500.000 đ/m²</strong>, đất thổ cư khoảng <strong>1,5 – 3 triệu đ/m²</strong>, vị trí gần trục đường chính có thể cao hơn (<strong>3 – 5 triệu đ/m²</strong>). Đây chỉ là mức tham khảo, không thay thế bảng giá đất nhà nước.' },
+            { q: '8. Xã Mỹ Cát có tiềm năng phát triển du lịch không?', a: 'Có dư địa khai thác du lịch sinh thái (hệ thống sông ngòi, đồng ruộng, ven biển) và du lịch cộng đồng nếu đầu tư hạ tầng, cảnh quan và dịch vụ đồng bộ.' },
+            { q: '9. Hệ thống trường học ở xã Mỹ Cát có đáp ứng nhu cầu không?', a: 'Có đầy đủ cấp học cơ sở từ mầm non đến THCS đáp ứng nhu cầu học tập của con em địa phương; các bậc cao hơn kết nối về trung tâm huyện hoặc khu vực lân cận.' },
+            { q: '10. Làm sao để tra cứu bản đồ & quy hoạch xã Mỹ Cát?', a: 'Bạn có thể dùng trực tiếp tab <strong>Tờ / Thửa</strong>, <strong>Loại đất</strong> hoặc <strong>Tìm tự do</strong> ở Mục 1 của WebGIS này; với hồ sơ pháp lý chính thức, cần đối chiếu tại cơ quan quản lý đất đai có thẩm quyền.' }
+        ];
+
+        const faqListEl = document.getElementById('faqList');
+        function renderFaq(filter = '') {
+            const q = filter.trim().toLowerCase();
+            const items = FAQ_DATA.filter(item => !q || item.q.toLowerCase().includes(q) || item.a.toLowerCase().includes(q));
+            document.getElementById('faqCountBadge').textContent = `${items.length} / ${FAQ_DATA.length} câu hỏi`;
+            faqListEl.innerHTML = items.map((item, idx) => `
+                <div class="faq-item ${idx === 0 && !q ? 'open' : ''}">
+                    <button type="button" class="faq-q" aria-expanded="${idx === 0 && !q}">
+                        <span>${escapeHtml(item.q)}</span>
+                        <i class="fa-solid fa-chevron-down"></i>
+                    </button>
+                    <div class="faq-a">${item.a}</div>
+                </div>
+            `).join('');
+            faqListEl.querySelectorAll('.faq-q').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const parent = btn.closest('.faq-item');
+                    const isOpen = parent.classList.toggle('open');
+                    btn.setAttribute('aria-expanded', String(isOpen));
+                });
+            });
+        }
+        document.getElementById('faqSearch').addEventListener('input', e => renderFaq(e.target.value));
+        document.getElementById('btnExpandFaq').addEventListener('click', () => {
+            faqListEl.querySelectorAll('.faq-item').forEach(el => el.classList.add('open'));
+        });
+        document.getElementById('btnCollapseFaq').addEventListener('click', () => {
+            faqListEl.querySelectorAll('.faq-item').forEach(el => el.classList.remove('open'));
+        });
+        renderFaq();
+
+        // ================= BÌNH LUẬN CỘNG ĐỒNG =================
+        const CMT_KEY = 'webgis_mycat_comments_v1';
+        const defaultComments = [
+            { id: 'seed-1', name: 'Trần Minh Khoa', topic: 'Thửa đất / Bản đồ', rating: 5, parcel: 'Tờ 14 - Thửa 37', text: 'Bản đồ tải nhanh ở chế độ Offline, bấm vào thửa là hiện đầy đủ thuộc tính.', createdAt: '10:20 • Hôm nay', likes: 3, isSeed: true },
+            { id: 'seed-2', name: 'Lê Thị Thu Hà', topic: 'Quy hoạch & Giá đất', rating: 4, parcel: '', text: 'Phần FAQ rất dễ đọc, nên ghi chú rõ thêm mốc cập nhật bảng giá khi nộp báo cáo.', createdAt: 'Hôm qua', likes: 2, isSeed: true }
+        ];
+
+        function loadComments() {
+            try {
+                const raw = JSON.parse(localStorage.getItem(CMT_KEY));
+                if (Array.isArray(raw)) return raw;
+            } catch (_) {}
+            return defaultComments.slice();
+        }
+
+        let comments = loadComments();
+        let activeCmtFilter = 'all';
+
+        function saveComments() {
+            try { localStorage.setItem(CMT_KEY, JSON.stringify(comments)); } catch (_) {}
+        }
+
+        const commentListEl = document.getElementById('commentList');
+
+        function renderComments() {
+            const filtered = activeCmtFilter === 'all' ? comments : comments.filter(c => c.topic === activeCmtFilter);
+            document.getElementById('commentCountBadge').textContent = `${comments.length} bình luận`;
+
+            if (!filtered.length) {
+                commentListEl.innerHTML = '<div class="search-msg">Chưa có bình luận nào trong chủ đề này.</div>';
+                return;
+            }
+
+            commentListEl.innerHTML = filtered.map(c => {
+                const initials = (c.name || '?').trim().split(/\s+/).slice(-2).map(w => w[0]).join('').toUpperCase();
+                const stars = '★'.repeat(Number(c.rating) || 5) + '☆'.repeat(5 - (Number(c.rating) || 5));
+                return `
+                    <article class="comment-card">
+                        <div class="comment-head">
+                            <div class="comment-author">
+                                <div class="comment-avatar">${escapeHtml(initials)}</div>
+                                <div>
+                                    <strong>${escapeHtml(c.name)}</strong>
+                                    <div style="font-size:11.5px; color:var(--muted);">${escapeHtml(c.createdAt)} • <span style="color:#f59e0b;">${stars}</span>${c.parcel ? ` • <code>${escapeHtml(c.parcel)}</code>` : ''}</div>
+                                </div>
+                            </div>
+                            <span class="comment-topic">${escapeHtml(c.topic)}</span>
+                        </div>
+                        <div class="comment-body">${escapeHtml(c.text)}</div>
+                        <div class="comment-actions">
+                            <button type="button" data-like-id="${escapeHtml(c.id)}"><i class="fa-regular fa-thumbs-up"></i> Thích (${c.likes || 0})</button>
+                            ${c.isSeed ? '' : `<button type="button" data-del-id="${escapeHtml(c.id)}" style="color:var(--danger);"><i class="fa-regular fa-trash-can"></i> Xóa</button>`}
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        commentListEl.addEventListener('click', (e) => {
+            const likeBtn = e.target.closest('[data-like-id]');
+            if (likeBtn) {
+                const id = likeBtn.getAttribute('data-like-id');
+                const item = comments.find(c => c.id === id);
+                if (!item) return;
+                item.likes = (item.likes || 0) + 1;
+                saveComments();
+                renderComments();
+                return;
+            }
+            const delBtn = e.target.closest('[data-del-id]');
+            if (delBtn) {
+                const id = delBtn.getAttribute('data-del-id');
+                comments = comments.filter(c => c.id !== id);
+                saveComments();
+                renderComments();
+                showToast('Đã xóa bình luận.');
+            }
+        });
+
+        document.getElementById('commentForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = document.getElementById('cmtName').value.trim();
+            const topic = document.getElementById('cmtTopic').value;
+            const rating = Number(document.getElementById('cmtRating').value) || 5;
+            const parcel = document.getElementById('cmtParcel').value.trim();
+            const text = document.getElementById('cmtText').value.trim();
+            if (!name || !text) return;
+
+            const now = new Date();
+            comments.unshift({
+                id: 'cmt-' + Date.now(),
+                name,
+                topic,
+                rating,
+                parcel,
+                text,
+                createdAt: `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')} • ${now.toLocaleDateString('vi-VN')}`,
+                likes: 0,
+                isSeed: false
+            });
+            saveComments();
+            renderComments();
+            e.target.reset();
+            showToast('Đã đăng bình luận!');
+        });
+
+        document.querySelectorAll('#cmtFilterBar [data-cmt-filter]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('#cmtFilterBar [data-cmt-filter]').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                activeCmtFilter = btn.dataset.cmtFilter;
+                renderComments();
+            });
+        });
+
+        document.getElementById('btnExportComments').addEventListener('click', () => {
+            downloadBlob(JSON.stringify(comments, null, 2), 'application/json;charset=utf-8;', 'BinhLuan_WebGIS_MyCat.json');
+            showToast('Đã xuất danh sách bình luận JSON!');
+        });
+
+        renderComments();
+
+        // ================= CHẤM CÔNG & ĐÁNH GIÁ NHÓM =================
+        const KEY = 'webgis_mycat_eval_v3';
+        const defaultMembers = [
+            { id: 1, name: 'Nguyễn Dương Trọng', mssv: '4652030124', role: 'Trưởng nhóm', task: 'Điều phối tiến độ, thực hiện tất cả quy trình (dữ liệu, GIS, GeoServer, WebGIS), phát triển hoàn chỉnh cấu trúc HTML cho cổng WebGIS, xây dựng slide báo cáo, kiểm tra tiến độ thành viên nhóm & chấm công', score: 100, note: '' },
+			{ id: 2, name: 'Đinh Thị Thu Thúy', mssv: '4652030118', role: 'Thành viên', task: 'Khai mở lớp bản đồ trên GIS, phân loại & thiết lập bảng màu loại đất xã Mỹ Cát', score: 94, note: '' },
+			{ id: 3, name: "Ksor H' Yeu", mssv: '4652030129', role: 'Thành viên', task: 'Thiết kế giao diện & phát triển cấu trúc HTML cho cổng WebGIS; hỗ trợ chuẩn hóa hiển thị', score: 76, note: '' },
+			{ id: 4, name: 'Lương Phan Thanh Trúc', mssv: '4652030071', role: 'Thành viên', task: 'Khai mở lớp bản đồ trên GIS, cấu hình phân tầng màu sắc theo mục đích sử dụng đất', score: 100, note: '' },
+			{ id: 5, name: 'Mai Hoàng Nhật', mssv: '4652030047', role: 'Thành viên', task: 'Phát triển giao diện HTML tích hợp khung hiển thị WebGIS; kiểm tra tính tương thích trên trình duyệt', score: 88, note: '' },
+			{ id: 6, name: 'Nguyễn Thị Thanh Thảo', mssv: '4652030059', role: 'Thành viên', task: 'Khai mở lớp bản đồ trên GIS, thiết lập bảng màu chuyên đề & đối chiếu chú giải', score: 94, note: '' },
+			{ id: 7, name: 'Trần Tiến', mssv: '4652030066', role: 'Thành viên', task: 'Khai mở lớp bản đồ trên GIS, hoàn thiện phối màu lớp thửa đất & hỗ trợ kiểm thử', score: 100, note: '' },
+			{ id: 8, name: 'Lê Nguyễn Yến Nhi', mssv: '4652030110', role: 'Thành viên', task: 'Biên soạn mã HTML cho các phân hệ nội dung WebGIS; rà soát tính nhất quán giao diện', score: 100, note: '' }
+        ];
+
+        function loadMembersFromStorage() {
+            try {
+                const s = JSON.parse(localStorage.getItem(KEY));
+                if (Array.isArray(s) && s.length === defaultMembers.length) {
+                    return s.map((item, idx) => ({
+                        ...defaultMembers[idx],
+                        score: Math.min(100, Math.max(0, Number(item?.score ?? defaultMembers[idx].score) || 0)),
+                        note: typeof item?.note === 'string' ? item.note : ''
+                    }));
+                }
+            } catch (_) {}
+            return defaultMembers.map(m => ({ ...m }));
+        }
+
+        let members = loadMembersFromStorage();
+        let autoSaveTimer = null;
+
+        function saveMembersAuto(showNotice = false) {
+            try { localStorage.setItem(KEY, JSON.stringify(members)); } catch (_) {}
+            const now = new Date();
+            document.getElementById('autoSaveBadge').innerHTML = `<i class="fa-solid fa-circle-check"></i> Đã lưu lúc ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+            if (showNotice) showToast('Đã lưu chấm công & nhận xét!');
+        }
+
+        const getRank = s =>
+            s >= 90 ? { t: 'Xuất sắc', c: 'rank-xs', bg: '#10b981' } :
+            s >= 80 ? { t: 'Tốt', c: 'rank-t', bg: '#0ea5e9' } :
+            s >= 70 ? { t: 'Khá', c: 'rank-k', bg: '#f59e0b' } :
+            { t: 'Cần cố gắng', c: 'rank-c', bg: '#ef4444' };
+
+        function updateKPIs() {
+            const avg = Math.round(members.reduce((a, b) => a + Number(b.score), 0) / members.length);
+            document.getElementById('avgText').textContent = avg + '%';
+            document.getElementById('kpiExcellent').textContent = `${members.filter(m => m.score >= 90).length} / ${members.length}`;
+        }
+
+        function renderMembers(filter = '') {
+            const tb = document.getElementById('membersBody');
+            const q = filter.trim().toLowerCase();
+            tb.innerHTML = '';
+            members.forEach((m, i) => {
+                if (q && !m.name.toLowerCase().includes(q) && !m.mssv.includes(q)) return;
+                const r = getRank(m.score);
+                const tr = document.createElement('tr');
+                if (m.role === 'Trưởng nhóm') tr.className = 'leader';
+                tr.innerHTML = `
+                    <td style="text-align:center; font-weight:700;">${i + 1}</td>
+                    <td><strong>${escapeHtml(m.name)}</strong><br><span class="role-pill ${m.role === 'Trưởng nhóm' ? 'role-leader' : 'role-member'}">${escapeHtml(m.role)}</span></td>
+                    <td style="text-align:center;"><span class="mssv">${escapeHtml(m.mssv)}</span></td>
+                    <td>${escapeHtml(m.task)}</td>
+                    <td class="slider-box">
+                        <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700;"><span>Đóng góp</span><span id="v-${m.id}" style="color:${r.bg};">${m.score}%</span></div>
+                        <input type="range" min="0" max="100" step="1" value="${m.score}" data-id="${m.id}">
+                        <div class="bar-bg"><div class="bar-fg" id="b-${m.id}" style="width:${m.score}%; background:${r.bg};"></div></div>
+                    </td>
+                    <td><textarea class="note-input" data-note-id="${m.id}" placeholder="Nhập nhận xét...">${escapeHtml(m.note)}</textarea></td>
+                    <td style="text-align:center;"><span class="rank ${r.c}" id="r-${m.id}">${r.t}</span></td>`;
+                tb.appendChild(tr);
+            });
+            tb.querySelectorAll('input[type=range]').forEach(sl => {
+                sl.addEventListener('input', e => {
+                    const id = Number(e.target.dataset.id), val = Number(e.target.value);
+                    const target = members.find(x => x.id === id);
+                    if (!target) return;
+                    target.score = val;
+                    const r = getRank(val);
+                    document.getElementById(`v-${id}`).textContent = val + '%';
+                    document.getElementById(`v-${id}`).style.color = r.bg;
+                    document.getElementById(`b-${id}`).style.width = val + '%';
+                    document.getElementById(`b-${id}`).style.background = r.bg;
+                    const rb = document.getElementById(`r-${id}`);
+                    rb.textContent = r.t; rb.className = 'rank ' + r.c;
+                    updateKPIs(); saveMembersAuto(false);
+                });
+            });
+            tb.querySelectorAll('textarea[data-note-id]').forEach(tx => {
+                tx.addEventListener('input', e => {
+                    const target = members.find(x => x.id === Number(e.target.dataset.noteId));
+                    if (!target) return;
+                    target.note = e.target.value;
+                    clearTimeout(autoSaveTimer);
+                    autoSaveTimer = setTimeout(() => saveMembersAuto(false), 300);
+                });
+            });
+            updateKPIs();
+        }
+
+        document.getElementById('memberSearch').addEventListener('input', e => renderMembers(e.target.value));
+        document.getElementById('btnSave').addEventListener('click', () => saveMembersAuto(true));
+        document.getElementById('btnReset').addEventListener('click', () => {
+            members = defaultMembers.map(m => ({ ...m }));
+            saveMembersAuto(false); renderMembers(document.getElementById('memberSearch').value);
+            showToast('Đã đặt lại 100%!');
+        });
+        document.getElementById('btnExport').addEventListener('click', () => {
+            const lines = ['STT,Ho va ten,MSSV,Vai tro,Dong gop (%),Nhan xet,Xep loai'];
+            members.forEach((m, i) => lines.push(`${i+1},"${m.name}",${m.mssv},"${m.role}",${m.score},"${String(m.note||'').replace(/"/g,'""').replace(/\r?\n/g,' ')}","${getRank(m.score).t}"`));
+            downloadBlob("\uFEFF" + lines.join('\n'), 'text/csv;charset=utf-8;', 'ChamCong_WebGIS_XaMyCat.csv');
+            showToast('Đã xuất file CSV!');
+        });
+        document.getElementById('btnExportJson').addEventListener('click', () => {
+            downloadBlob(JSON.stringify({ exportedAt: new Date().toISOString(), members }, null, 2), 'application/json;charset=utf-8;', 'ChamCong_WebGIS_XaMyCat.json');
+            showToast('Đã xuất file JSON!');
+        });
+        document.getElementById('importJsonInput').addEventListener('change', async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            try {
+                const parsed = JSON.parse(await file.text());
+                const list = Array.isArray(parsed) ? parsed : parsed?.members;
+                if (!Array.isArray(list) || list.length !== defaultMembers.length) {
+                    return showToast('File JSON không khớp danh sách 8 thành viên!');
+                }
+                members = defaultMembers.map((def, idx) => {
+                    const item = list.find(x => x?.mssv === def.mssv) || list[idx] || {};
+                    return {
+                        ...def,
+                        score: Math.min(100, Math.max(0, Number(item.score ?? def.score) || 0)),
+                        note: typeof item.note === 'string' ? item.note : ''
+                    };
+                });
+                saveMembersAuto(true);
+                renderMembers(document.getElementById('memberSearch').value);
+            } catch (_) {
+                showToast('Không đọc được file JSON!');
+            } finally {
+                e.target.value = '';
+            }
+        });
+
+        renderMembers();
+    </script>
+</body>
+</html>
